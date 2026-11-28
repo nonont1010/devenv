@@ -1,0 +1,27 @@
+Lab topology — abstract host types (concrete names only in devenv.local.yaml)
+===========================================================================
+
+                         ┌─────────────────────────┐
+                         │     Source remotes      │
+                         │  (GitHub / optional Git)│
+                         └───────────┬─────────────┘
+                                     │
+              env injection: GITHUB_TOKEN, DEVENV_*, … (never from git)
+                                     │
+                                     ▼
+                         ┌─────────────────────────┐
+                         │   devenv control plane  │
+                         │  config + capacity place│
+                         │  CLI / MCP / verify.sh  │
+                         └───────────┬─────────────┘
+           ┌─────────────┬───────────┼───────────┬─────────────┐
+           ▼             ▼           ▼           ▼             ▼
+  apple_silicon    linux_x86     linux_rolling  proxmox_     (future
+  _workstation     _vm_farm      _workstation   control_     host_types)
+           │             │           │          plane
+           │             │           │             │
+           ├ tart/par    ├ libvirt   ├ native      ├ k8s
+           ├ docker arm  ├ docker    ├ docker      ├ registry
+           ├ BSD qemu    ├ win x64   └ light CI    ├ caches
+           └ native mac  ├ BSD amd64               └ git mirror
+                         └ local-ci

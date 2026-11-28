@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://devenv.local/contracts/artifact.schema.json",
+  "title": "ArtifactRef",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "digest", "name", "version"],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": ["file", "directory", "oci_image", "sbom", "checksums", "helm_chart", "vm_image"]
+    },
+    "name": { "type": "string" },
+    "version": { "type": "string" },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "uri": {
+      "type": "string",
+      "description": "file://, oci://, or https:// registry URI"
+    },
+    "platform": {
+      "type": "string",
+      "description": "e.g. linux/amd64, darwin/arm64, windows/arm64"
+    },
+    "signatures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scheme", "value"],
+        "properties": {
+          "scheme": { "type": "string", "enum": ["cosign", "gpg", "mgtls", "ad_hoc"] },
+          "value": { "type": "string" }
+        }
+      }
+    },
+    "sbom_uri": { "type": "string" }
+  }
+}

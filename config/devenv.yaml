@@ -1,0 +1,296 @@
+# devenv — committed generic lab profile (safe for a public repo)
+# Copy to config/devenv.local.yaml for real hostnames, SSH aliases, and paths.
+# Secrets: only env var *names* here. Values come from the process environment.
+apiVersion: devenv/v1
+kind: LabConfig
+metadata:
+  name: default-lab
+
+spec:
+  # ---------------------------------------------------------------------------
+  # Secret references — names only; never literal values
+  # ---------------------------------------------------------------------------
+  secret_refs:
+    github_token:
+      env: GITHUB_TOKEN          # also accepts GH_TOKEN at runtime
+    registry_token:
+      env: DEVENV_REGISTRY_TOKEN
+    ssh_key_path:
+      path_env: DEVENV_SSH_KEY_PATH
+    kubeconfig_path:
+      path_env: DEVENV_KUBECONFIG
+    signing_identity:
+      env: DEVENV_SIGNING_IDENTITY   # optional; empty = ad-hoc / skip notarize
+
+  # ---------------------------------------------------------------------------
+  # Abstract host *types* (no personal hostnames)
+  # Local file maps type → concrete SSH target / inventory id
+  # ---------------------------------------------------------------------------
+  host_types:
+    apple_silicon_workstation:
+      os_family: macos
+      arch: arm64
+      roles: [workstation, apple_ci]
+      capabilities:
+        hypervisors: [parallels, tart, qemu, virtualbox]
+        container_engines: [docker]
+        orchestrators: [local_fs, docker, parallels, tart, qemu_bsd, cvm, iacforge]
+      default_capacity_pool: large
+
+    linux_x86_vm_farm:
+      os_family: linux
+      arch: amd64
+      roles: [vm_farm, cache]
+      capabilities:
+        hypervisors: [libvirt, qemu, proxmox]
+        container_engines: [docker, podman]
+        orchestrators: [local_fs, docker, libvirt, qemu_bsd, cvm, iacforge, kubernetes]
+      default_capacity_pool: xlarge
+
+    linux_rolling_workstation:
+      os_family: linux
+      arch: amd64   # override in local if arm64
+      roles: [workstation, rolling_linux]
+      capabilities:
+        hypervisors: [qemu]
+        container_engines: [docker, podman]
+        orchestrators: [local_fs, docker, cvm, iacforge]
+      default_capacity_pool: medium
+
+    proxmox_control_plane:
+      os_family: proxmox
+      arch: amd64
+      roles: [control_plane, registry, k8s_control, cache]
+      capabilities:
+        hypervisors: [proxmox]
+        container_engines: [docker]
+        orchestrators: [proxmox, kubernetes, local_fs, iacforge, docker]
+      default_capacity_pool: large
+
+  # ---------------------------------------------------------------------------
+  # Targets: preferred_host_types (not hostnames)
+  # ---------------------------------------------------------------------------
+  targets:
+    - id: local.fs
+      kind: filesystem
+      os: any
+      arch: any
+      orchestrator: local_fs
+      preferred_host_types: [apple_silicon_workstation, linux_x86_vm_farm, linux_rolling_workstation]
+
+    - id: linux.amd64.docker
+      kind: container
+      os: linux
+      arch: amd64
+      orchestrator: docker
+      preferred_host_types: [linux_x86_vm_farm]
+      default_task_profile: unit_fast
+
+    - id: linux.arm64.docker
+      kind: container
+      os: linux
+      arch: arm64
+      orchestrator: docker
+      preferred_host_types: [apple_silicon_workstation]
+
+    - id: linux.amd64.vm.ubuntu
+      kind: vm
+      os: linux
+      arch: amd64
+      distro: ubuntu
+      orchestrator: libvirt
+      guest_driver: linux_libvirt
+      preferred_host_types: [linux_x86_vm_farm]
+      default_task_profile: system_e2e
+
+    - id: linux.amd64.vm.omarchy
+      kind: vm
+      os: omarchy
+      arch: amd64
+      distro: omarchy
+      orchestrator: libvirt
+      guest_driver: linux_libvirt
+      preferred_host_types: [linux_x86_vm_farm]
+
+    - id: windows.amd64.vm
+      kind: vm
+      os: windows
+      arch: amd64
+      orchestrator: libvirt
+      guest_driver: windows_libvirt
+      preferred_host_types: [linux_x86_vm_farm]
+      default_task_profile: compile_release_matrix
+
+    - id: windows.arm64.vm
+      kind: vm
+      os: windows
+      arch: arm64
+      orchestrator: parallels
+      guest_driver: windows_parallels
+      preferred_host_types: [apple_silicon_workstation]
+
+    - id: darwin.arm64.native
+      kind: filesystem
+      os: macos
+      arch: arm64
+      orchestrator: local_fs
+      preferred_host_types: [apple_silicon_workstation]
+      default_task_profile: compile_rust_large
+
+    - id: darwin.arm64.tart
+      kind: vm
+      os: macos
+      arch: arm64
+      orchestrator: tart
+      guest_driver: macos_tart
+      preferred_host_types: [apple_silicon_workstation]
+
+    - id: freebsd.arm64.vm
+      kind: vm
+      os: freebsd
+      arch: arm64
+      orchestrator: qemu_bsd
+      guest_driver: freebsd_qemu
+      preferred_host_types: [apple_silicon_workstation]
+
+    - id: freebsd.amd64.vm
+      kind: vm
+      os: freebsd
+      arch: amd64
+      orchestrator: qemu_bsd
+      guest_driver: freebsd_qemu
+      preferred_host_types: [linux_x86_vm_farm]
+
+    - id: openbsd.arm64.vm
+      kind: vm
+      os: openbsd
+      arch: arm64
+      orchestrator: qemu_bsd
+      guest_driver: openbsd_qemu
+      preferred_host_types: [apple_silicon_workstation]
+
+    - id: openbsd.amd64.vm
+      kind: vm
+      os: openbsd
+      arch: amd64
+      orchestrator: qemu_bsd
+      guest_driver: openbsd_qemu
+      preferred_host_types: [linux_x86_vm_farm]
+
+    - id: k8s.default
+      kind: kubernetes
+      os: linux
+      arch: any
+      orchestrator: kubernetes
+      preferred_host_types: [proxmox_control_plane]
+      default_task_profile: system_e2e
+
+  # ---------------------------------------------------------------------------
+  # Capacity catalog + cloud SKU guidance
+  # ---------------------------------------------------------------------------
+  capacity:
+    nano:
+      vcpu_min: 0.25
+      ram_gib_min: 0.5
+      disk_gib_min: 4
+      cloud:
+        aws: [t4g.nano, t3.nano]
+        azure: [B1ls, B1s]
+        gcp: [e2-micro]
+    micro:
+      vcpu_min: 1
+      ram_gib_min: 1
+      disk_gib_min: 8
+      cloud:
+        aws: [t4g.micro, t3.micro]
+        azure: [B1ms, B2s]
+        gcp: [e2-small]
+    small:
+      vcpu_min: 2
+      ram_gib_min: 4
+      disk_gib_min: 20
+      cloud:
+        aws: [t3.small, m7g.medium]
+        azure: [B2ms, D2s_v5]
+        gcp: [e2-medium, n2-standard-2]
+    medium:
+      vcpu_min: 4
+      ram_gib_min: 8
+      disk_gib_min: 40
+      cloud:
+        aws: [m7i.large, c7i.large]
+        azure: [D4s_v5, F4s_v2]
+        gcp: [n2-standard-4]
+    large:
+      vcpu_min: 8
+      ram_gib_min: 16
+      disk_gib_min: 80
+      cloud:
+        aws: [m7i.xlarge, c7i.xlarge]
+        azure: [D8s_v5, F8s_v2]
+        gcp: [n2-standard-8]
+    xlarge:
+      vcpu_min: 16
+      ram_gib_min: 32
+      disk_gib_min: 160
+      cloud:
+        aws: [m7i.2xlarge, r7i.xlarge]
+        azure: [D16s_v5, E8s_v5]
+        gcp: [n2-standard-16, n2-highmem-8]
+    2xlarge:
+      vcpu_min: 32
+      ram_gib_min: 64
+      disk_gib_min: 320
+      cloud:
+        aws: [m7i.4xlarge, c7i.4xlarge]
+        azure: [D32s_v5]
+        gcp: [n2-standard-32]
+    gpu_small:
+      vcpu_min: 4
+      ram_gib_min: 16
+      gpu: true
+      cloud:
+        aws: [g4dn.xlarge, g5.xlarge]
+        azure: [NC4as_T4_v3]
+        gcp: [n1-standard-4]   # + attach T4
+    gpu_large:
+      vcpu_min: 16
+      ram_gib_min: 64
+      gpu: true
+      cloud:
+        aws: [g5.4xlarge, p3.2xlarge]
+        azure: [NC16as_T4_v3]
+        gcp: [a2-highgpu-1g]
+
+  task_profiles:
+    lint_smoke: nano
+    unit_fast: micro
+    integration: small
+    system_e2e: medium
+    compile_rust_large: large
+    compile_release_matrix: xlarge
+    kernel_isolated: large
+    ml_gpu: gpu_small
+    control_plane_svc: medium
+
+  # ---------------------------------------------------------------------------
+  # Host stack provisioner — language/tool defaults (override stack via CLI/MCP)
+  # ---------------------------------------------------------------------------
+  provisioner:
+    default_stack: [rust, go, java, python]
+    optional_components: [c, cpp, csharp, goose]
+
+  # Tooling checkout *logical* names — paths overridden in devenv.local.yaml
+  tooling:
+    cvm: { path_env: DEVENV_CVM_ROOT }
+    lin_devvm: { path_env: DEVENV_LIN_DEVVM_ROOT }
+    win_devvm: { path_env: DEVENV_WIN_DEVVM_ROOT }
+    gha_vm_runners: { path_env: DEVENV_GHA_VM_RUNNERS_ROOT }
+    build_tooling: { path_env: DEVENV_BUILD_TOOLING_ROOT }
+    iacforge: { path_env: DEVENV_IACFORGE_ROOT }
+    mgtls: { path_env: DEVENV_MGTLS_ROOT }
+
+  policy:
+    secrets_in_repo: forbid
+    self_hosted_runners: private_repos_only
+    inject_secrets: environment_only

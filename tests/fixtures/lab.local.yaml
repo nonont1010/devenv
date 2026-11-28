@@ -1,0 +1,47 @@
+# Test fixture: FICTIONAL local inventory. Ids and hosts are made up (RFC 2606 .invalid).
+apiVersion: devenv/v1
+kind: LabConfigLocal
+metadata:
+  name: fixture-lab
+
+spec:
+  hosts:
+    - id: apple-ws-01
+      host_type: apple_silicon_workstation
+      display_name: Fixture Apple Workstation
+      os_name: macOS 27
+      ram_gib: 48
+      cpu_threads: 12
+      reach:
+        ssh: dev@apple-ws-01.example.invalid
+      labels:
+        note: fictional
+
+    - id: linux-farm-01
+      host_type: linux_x86_vm_farm
+      display_name: Fixture VM Farm
+      os_name: Ubuntu 26.04
+      ram_gib: 128
+      cpu_threads: 32
+      reach:
+        ssh: local
+        portal_url: http://127.0.0.1:8088
+
+    - id: linux-rolling-01
+      host_type: linux_rolling_workstation
+      display_name: Fixture Rolling Linux
+      os_name: Rolling
+      reach:
+        ssh: dev@linux-rolling-01.example.invalid
+
+    - id: proxmox-01
+      host_type: proxmox_control_plane
+      display_name: Fixture Control Plane
+      os_name: Proxmox VE 9
+      ram_gib: 64
+      cpu_threads: 16
+      reach:
+        ssh: proxmox-01
+
+  tooling_paths:
+    cvm: ~/src/example/cvm

@@ -1,0 +1,401 @@
+"""Single core command path: ``dispatch(Command) -> Envelope`` (CLI/MCP are thin adapters).
+
+Every capability is a named command. ``dispatch`` never raises: all failures are
+mapped to schema-valid error envelopes.
+
+Note: orchestrator/guest contract types still live in ``devenv.orchestrators.types``
+and ``devenv.guests.types``; unifying them under ``devenv.core`` is deferred.
+"""
+
+from __future__ import annotations
+
+import shutil
+import tempfile
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .config import Config, load_config
+from .doctor import doctor as run_doctor
+from .envelope import error_envelope, ok_envelope, utc_now_iso, validate_envelope
+from .errors import DevenvError
+from .hosts import build_hosts, hosts_list_envelope
+from .targets import build_targets, targets_list_envelope
+
+__all__ = ["Command", "dispatch", "COMMANDS"]
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_SECRET_FLAGS = ("token", "password")
+_DEFAULT_ORCH = "local_fs"
+
+
+@dataclass(frozen=True)
+class Command:
+    name: str  # dotted: "hosts.list", "targets.show", ...
+    args: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class _Ctx:
+    root: Path
+    local_path: Path | None
+    config: Config | None
+    workdir: Path | None
+    args: Mapping[str, Any]
+    host: str = "local"
+
+    def cfg(self) -> Config:
+        if self.config is None:
+            self.config = load_config(self.root, local_path=self.local_path)
+        return self.config
+
+
+# ---------------------------------------------------------------- helpers
+def _bad(msg: str, path: str | None = None) -> DevenvError:
+    return DevenvError("invalid_input", msg, path=path)
+
+
+def _req_str(args: Mapping[str, Any], key: str) -> str:
+    v = args.get(key)
+    if not isinstance(v, str) or not v:
+        raise _bad(f"missing or invalid argument: {key}", key)
+    return v
+
+
+def _reject_literal_secrets(args: Mapping[str, Any]) -> None:
+    def scan(node: Any, path: str) -> None:
+        if isinstance(node, Mapping):
+            for k, v in node.items():
+                p = f"{path}.{k}" if path else str(k)
+                if str(k).lower() in _SECRET_FLAGS and isinstance(v, str) and v:
+                    env_key = f"{k}_env"
+                    raise DevenvError(
+                        "authz",
+                        f"literal {k} values are not accepted; use {env_key} (environment variable name)",
+                        path=p,
+                    )
+                scan(v, p)
+
+    scan(args, "")
+
+
+def _map_error(exc: BaseException) -> DevenvError:
+    from ..orchestrators import types as ot
+
+    if isinstance(exc, DevenvError):
+        return exc
+    if isinstance(exc, (ot.ConfigError, ot.PathConfinementError, ot.DigestMismatchError)):
+        return DevenvError("invalid_input", str(exc))
+    if isinstance(exc, ot.MissingToolError):
+        return DevenvError("missing_tool", str(exc))
+    if isinstance(exc, ot.UnknownDriverError):
+        return DevenvError("unknown_orchestrator", str(exc))
+    if isinstance(exc, ot.DriverUnavailableError):
+        return DevenvError("dependency_fault", str(exc), retryable=True)
+    if isinstance(exc, ot.OrchestratorError):
+        return DevenvError("dependency_fault", str(exc))
+    return DevenvError("internal", f"internal error: {type(exc).__name__}")
+
+
+# ---------------------------------------------------------------- handlers
+def _hosts_list(c: _Ctx) -> dict:
+    return hosts_list_envelope(c.cfg())
+
+
+def _targets_list(c: _Ctx) -> dict:
+    return targets_list_envelope(c.cfg())
+
+
+def _targets_show(c: _Ctx) -> dict:
+    tid = _req_str(c.args, "target_id")
+    started = utc_now_iso()
+    cfg = c.cfg()
+    t = build_targets(cfg).get(tid)
+    return ok_envelope("targets show", {"target": t.to_dict()}, started_at=started, warnings=cfg.warnings)
+
+
+def _which(c: _Ctx) -> Callable[[str], str | None]:
+    w = c.args.get("_which")
+    return w if callable(w) else shutil.which
+
+
+def _hosts_probe(c: _Ctx) -> dict:
+    started = utc_now_iso()
+    cfg = c.cfg()
+    reg = build_hosts(cfg)
+    host_id = c.args.get("host_id")
+    if c.args.get("all"):
+        hosts = reg.list()
+    elif isinstance(host_id, str) and host_id:
+        hosts = [reg.get(host_id)]
+        c.host = host_id
+    else:
+        raise _bad("hosts probe requires host_id or all=true", "host_id")
+    which = _which(c)
+    reports = [run_doctor(h, which=which).to_dict() for h in hosts]
+    return ok_envelope("hosts probe", {"reports": reports}, host=c.host, started_at=started,
+                       warnings=cfg.warnings)
+
+
+def _hosts_doctor(c: _Ctx) -> dict:
+    started = utc_now_iso()
+    host_id = _req_str(c.args, "host_id")
+    c.host = host_id
+    cfg = c.cfg()
+    rep = run_doctor(build_hosts(cfg).get(host_id), which=_which(c))
+    return ok_envelope("hosts doctor", rep.to_dict(), host=host_id, started_at=started,
+                       warnings=cfg.warnings)
+
+
+def _doctor(c: _Ctx) -> dict:
+    started = utc_now_iso()
+    cfg = c.cfg()
+    which = _which(c)
+    reports = [run_doctor(h, which=which) for h in build_hosts(cfg).list()]
+    data = {"hosts": [r.to_dict() for r in reports], "ok": all(r.ok for r in reports)}
+    return ok_envelope("doctor", data, started_at=started, warnings=cfg.warnings)
+
+
+def _orchestrators_list(c: _Ctx) -> dict:
+    from ..orchestrators.registry import ORCHESTRATOR_MODULES, get_module
+
+    started = utc_now_iso()
+    items: list[dict] = []
+    warnings: list[str] = []
+    for name in sorted(ORCHESTRATOR_MODULES):
+        try:
+            d = get_module(name).DRIVER
+            items.append({
+                "name": name,
+                "maturity": str(getattr(d, "maturity", "unknown")),
+                "platforms": sorted(getattr(d, "platforms", ())),
+                "target_kinds": sorted(getattr(d, "target_kinds", ())),
+            })
+        except Exception as exc:  # a broken driver module must not hide the others
+            warnings.append(f"orchestrator {name} unavailable: {type(exc).__name__}")
+    return ok_envelope("orchestrators list", {"orchestrators": items}, started_at=started, warnings=warnings)
+
+
+def _guests_list(c: _Ctx) -> dict:
+    from ..guests.registry import GUEST_MODULES, get_module
+
+    started = utc_now_iso()
+    items: list[dict] = []
+    warnings: list[str] = []
+    for name in sorted(GUEST_MODULES):
+        try:
+            d = get_module(name).DRIVER
+            items.append({
+                "name": name,
+                "os": str(getattr(d, "os", "unknown")),
+                "arches": sorted(getattr(d, "arches", ())),
+                "host_backends": sorted(getattr(d, "host_backends", ())),
+                "maturity": str(getattr(d, "maturity", "unknown")),
+            })
+        except Exception as exc:
+            warnings.append(f"guest driver {name} unavailable: {type(exc).__name__}")
+    return ok_envelope("guests list", {"guests": items}, started_at=started, warnings=warnings)
+
+
+def _local_fs_driver(name: str):
+    from ..orchestrators.registry import ORCHESTRATOR_MODULES, get_driver
+
+    if name == _DEFAULT_ORCH:
+        return get_driver(name)
+    if name in ORCHESTRATOR_MODULES:
+        raise DevenvError(
+            "dependency_fault",
+            f"orchestrator {name!r} is not yet supported via dispatch; only {_DEFAULT_ORCH!r} is available",
+        )
+    raise DevenvError("unknown_orchestrator", f"unknown orchestrator: {name!r}")
+
+
+def _artifact(raw: Any):
+    from ..orchestrators.types import ArtifactRef
+
+    if not isinstance(raw, Mapping):
+        raise _bad("artifact must be an object", "artifact")
+    for k in ("kind", "name", "version", "digest"):
+        if not isinstance(raw.get(k), str) or not raw[k]:
+            raise _bad(f"artifact.{k} is required", f"artifact.{k}")
+    allowed = {"kind", "name", "version", "digest", "uri", "platform"}
+    extra = sorted(set(raw) - allowed)
+    if extra:
+        raise _bad(f"unknown artifact fields: {extra}", "artifact")
+    return ArtifactRef(**{k: raw[k] for k in allowed if raw.get(k) is not None})
+
+
+def _handle(raw: Any):
+    from ..orchestrators.types import DeploymentHandle
+
+    if not isinstance(raw, Mapping):
+        raise _bad("handle must be an object", "handle")
+    fields = ("orchestrator", "target_id", "host_id", "id", "created_at")
+    for k in fields:
+        if not isinstance(raw.get(k), str) or not raw[k]:
+            raise _bad(f"handle.{k} is required", f"handle.{k}")
+    return DeploymentHandle(**{k: raw[k] for k in fields})
+
+
+def _handle_dict(h) -> dict:
+    return {k: getattr(h, k) for k in ("orchestrator", "target_id", "host_id", "id", "created_at")}
+
+
+def _deploy(c: _Ctx) -> dict:
+    from ..orchestrators.types import DeployRequest
+
+    started = utc_now_iso()
+    a = c.args
+    target_id = _req_str(a, "target_id")
+    artifact = _artifact(a.get("artifact"))
+    orch = a.get("orchestrator") or _DEFAULT_ORCH
+    if not isinstance(orch, str):
+        raise _bad("orchestrator must be a string", "orchestrator")
+    host_id = a.get("host_id") or "local"
+    if not isinstance(host_id, str):
+        raise _bad("host_id must be a string", "host_id")
+    config = a.get("config") or {}
+    if not isinstance(config, Mapping):
+        raise _bad("config must be an object", "config")
+    c.host = host_id
+    driver = _local_fs_driver(orch)
+    workdir = c.workdir or Path(tempfile.mkdtemp(prefix="devenv-dispatch-"))
+    req = DeployRequest(target_id, host_id, artifact, dict(config), workdir, bool(a.get("dry_run", False)))
+    res = driver.deploy(req)
+    data = {
+        "handle": _handle_dict(res.handle),
+        "endpoints": dict(res.endpoints),
+        "warnings": list(res.warnings),
+        "dry_run": req.dry_run,
+    }
+    return ok_envelope("deploy", data, host=host_id, started_at=started, warnings=list(res.warnings))
+
+
+def _manage_status(c: _Ctx) -> dict:
+    started = utc_now_iso()
+    h = _handle(c.args.get("handle"))
+    c.host = h.host_id
+    st = _local_fs_driver(h.orchestrator).status(h)
+    data = {"handle": _handle_dict(h), "phase": st.phase, "healthy": st.healthy,
+            "message": st.message, "raw": dict(st.raw)}
+    return ok_envelope("manage status", data, host=h.host_id, started_at=started)
+
+
+def _manage_destroy(c: _Ctx) -> dict:
+    started = utc_now_iso()
+    h = _handle(c.args.get("handle"))
+    c.host = h.host_id
+    _local_fs_driver(h.orchestrator).destroy(h, force=bool(c.args.get("force", False)))
+    return ok_envelope("manage destroy", {"handle": _handle_dict(h), "destroyed": True},
+                       host=h.host_id, started_at=started)
+
+
+def _coerce_stack(raw: Any) -> list[str]:
+    if isinstance(raw, str):
+        return [p.strip() for p in raw.split(",") if p.strip()]
+    if isinstance(raw, list):
+        out: list[str] = []
+        for i, item in enumerate(raw):
+            if not isinstance(item, str) or not item:
+                raise _bad("stack entries must be non-empty strings", f"stack[{i}]")
+            if "," in item:
+                out.extend(p.strip() for p in item.split(",") if p.strip())
+            else:
+                out.append(item)
+        return out
+    raise _bad("stack must be a list or comma-separated string", "stack")
+
+
+def _provision_host(c: _Ctx) -> dict:
+    try:
+        from ..provision import provision_host, resolve_stack
+    except ImportError as exc:
+        raise DevenvError(
+            "dependency_fault",
+            f"provisioner module unavailable: {exc}",
+            retryable=True,
+        ) from exc
+
+    started = utc_now_iso()
+    host_id = _req_str(c.args, "host_id")
+    c.host = host_id
+    cfg = c.cfg()
+    host = build_hosts(cfg).get(host_id)
+    prov = cfg.spec.get("provisioner") or {}
+    config_default = list(prov.get("default_stack") or [])
+    stack_arg = c.args.get("stack")
+    requested = _coerce_stack(stack_arg) if stack_arg is not None else None
+    stack = resolve_stack(requested, config_default)
+    dry_run = bool(c.args.get("dry_run", False))
+    force = bool(c.args.get("force", False))
+    runner = c.args.get("_runner")
+    kwargs: dict[str, Any] = {"stack": stack, "dry_run": dry_run, "force": force}
+    if runner is not None:
+        kwargs["runner"] = runner
+    report = provision_host(host, **kwargs)
+    return ok_envelope(
+        "provision host",
+        report.to_dict(),
+        host=host_id,
+        started_at=started,
+        warnings=cfg.warnings,
+    )
+
+
+# name -> (envelope command, handler)
+COMMANDS: dict[str, tuple[str, Callable[[_Ctx], dict]]] = {
+    "hosts.list": ("hosts list", _hosts_list),
+    "hosts.probe": ("hosts probe", _hosts_probe),
+    "hosts.doctor": ("hosts doctor", _hosts_doctor),
+    "targets.list": ("targets list", _targets_list),
+    "targets.show": ("targets show", _targets_show),
+    "orchestrators.list": ("orchestrators list", _orchestrators_list),
+    "guests.list": ("guests list", _guests_list),
+    "doctor": ("doctor", _doctor),
+    "deploy": ("deploy", _deploy),
+    "manage.status": ("manage status", _manage_status),
+    "manage.destroy": ("manage destroy", _manage_destroy),
+    "provision.host": ("provision host", _provision_host),
+}
+
+
+# ---------------------------------------------------------------- entry point
+def dispatch(
+    cmd: Command,
+    *,
+    root: Path | None = None,
+    local_path: Path | None = None,
+    config: Config | None = None,
+    workdir: Path | None = None,
+) -> dict:
+    """Run *cmd*; always return a schema-valid command envelope dict. Never raises."""
+    started = utc_now_iso()
+    name = getattr(cmd, "name", None)
+    label = COMMANDS[name][0] if isinstance(name, str) and name in COMMANDS else (
+        str(name).replace(".", " ") if isinstance(name, str) and name else "unknown"
+    )
+    ctx = _Ctx(Path(root) if root else _REPO_ROOT, Path(local_path) if local_path else None,
+               config, Path(workdir) if workdir else None, {})
+    try:
+        args = cmd.args if isinstance(cmd.args, Mapping) else {}
+        if not isinstance(cmd.args, Mapping):
+            raise _bad("args must be a mapping", "args")
+        ctx.args = args
+        entry = COMMANDS.get(name) if isinstance(name, str) else None
+        if entry is None:
+            raise _bad(f"unknown command: {name!r}; known: {', '.join(sorted(COMMANDS))}", "name")
+        _reject_literal_secrets(args)
+        env = entry[1](ctx)
+    except BaseException as exc:  # noqa: BLE001 - dispatch must never raise to surfaces
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        env = error_envelope(label, _map_error(exc), host=ctx.host, started_at=started)
+    try:
+        validate_envelope(env)
+    except BaseException as exc:  # noqa: BLE001
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        env = error_envelope(label, DevenvError("internal", "internal error: invalid envelope"),
+                             host="local", started_at=started)
+    return env

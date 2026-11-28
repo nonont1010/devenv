@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://devenv.local/contracts/capacity.schema.json",
+  "title": "CapacityProfile",
+  "description": "Abstract compute class for scheduling work. Mapped to local host slices and cloud instance types.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "vcpu_min", "ram_gib_min"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": ["nano", "micro", "small", "medium", "large", "xlarge", "2xlarge", "gpu_small", "gpu_large"]
+    },
+    "vcpu_min": { "type": "number", "minimum": 0.25 },
+    "vcpu_max": { "type": "number", "minimum": 0.25 },
+    "ram_gib_min": { "type": "number", "minimum": 0.25 },
+    "ram_gib_max": { "type": "number", "minimum": 0.25 },
+    "disk_gib_min": { "type": "number", "minimum": 1, "default": 10 },
+    "gpu": { "type": "boolean", "default": false },
+    "notes": { "type": "string" },
+    "cloud": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "aws": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Example instance type families/sizes (not an exhaustive catalog)"
+        },
+        "azure": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "gcp": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

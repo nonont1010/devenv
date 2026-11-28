@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.25rem;
+  --background: #0a0d10;
+  --foreground: #d8e1e6;
+  --card: #0f1418;
+  --card-foreground: #d8e1e6;
+  --popover: #0f1418;
+  --popover-foreground: #d8e1e6;
+  --primary: #c5f23a;
+  --primary-foreground: #0a0d10;
+  --secondary: #151c22;
+  --secondary-foreground: #d8e1e6;
+  --muted: #121920;
+  --muted-foreground: #7d8c96;
+  --accent: #172028;
+  --accent-foreground: #eef4f7;
+  --destructive: #ff6b5a;
+  --border: #1d262d;
+  --input: #26323b;
+  --ring: #c5f23a;
+  --ok: #5ee0a0;
+  --warn: #f2b53a;
+  --sidebar: #070a0c;
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'JetBrains Mono', monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-sidebar: var(--sidebar);
+  --radius-sm: calc(var(--radius) - 1px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+}
+
+.hero-word {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+}
+.caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.12em;
+  margin-left: 0.08em;
+  background: var(--primary);
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+  }
+}

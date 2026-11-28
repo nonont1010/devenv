@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://devenv.local/contracts/target.schema.json",
+  "title": "BuildTarget",
+  "description": "A shippable OS/arch/runtime destination. Recipes map workloads onto targets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "os", "arch", "preferred_host_types", "orchestrator"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9.-]{0,63}$",
+      "examples": [
+        "local.fs",
+        "linux.amd64.docker",
+        "linux.amd64.vm.ubuntu",
+        "windows.arm64.vm",
+        "windows.amd64.vm",
+        "darwin.arm64.native",
+        "freebsd.amd64.vm",
+        "openbsd.arm64.vm",
+        "k8s.default"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["filesystem", "container", "vm", "kubernetes", "orchestrator_ext"]
+    },
+    "os": {
+      "type": "string",
+      "enum": [
+        "any",
+        "linux",
+        "macos",
+        "windows",
+        "freebsd",
+        "openbsd",
+        "omarchy"
+      ]
+    },
+    "arch": { "type": "string", "enum": ["any", "amd64", "arm64"] },
+    "distro": {
+      "type": "string",
+      "description": "Optional distro/flavor: ubuntu, fedora, omarchy, …"
+    },
+    "preferred_host_types": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": [
+          "apple_silicon_workstation",
+          "linux_x86_vm_farm",
+          "linux_rolling_workstation",
+          "proxmox_control_plane"
+        ]
+      },
+      "description": "Abstract host types from config/devenv.yaml; never personal hostnames"
+    },
+    "preferred_hosts": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Deprecated for committed config; local override of inventory ids only"
+    },
+    "orchestrator": {
+      "type": "string",
+      "description": "OrchestratorDriver.name that realizes deploy/manage for this target"
+    },
+    "guest_driver": {
+      "type": "string",
+      "description": "GuestOSDriver.name when kind=vm"
+    },
+    "default_task_profile": {
+      "type": "string",
+      "description": "Maps to CapacityProfile via task_profiles in LabConfig"
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

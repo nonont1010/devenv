@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://devenv.local/contracts/pipeline.schema.json",
+  "title": "PipelineSpec",
+  "description": "Declarative build/test/release/deploy pipeline for one workload repo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "devenv/v1" },
+    "kind": { "const": "Pipeline" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$" },
+        "repo": { "type": "string", "description": "owner/name or local path" },
+        "labels": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stages"],
+      "properties": {
+        "matrix": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "BuildTarget ids"
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type"],
+            "properties": {
+              "name": { "type": "string" },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "lint",
+                  "unit",
+                  "integration",
+                  "system",
+                  "security",
+                  "build",
+                  "sign",
+                  "publish",
+                  "deploy",
+                  "verify_script"
+                ]
+              },
+              "runsOn": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Host ids or labels"
+              },
+              "command": { "type": "string" },
+              "verify": {
+                "type": "string",
+                "description": "Path to scripts/verify.sh invocation, e.g. scripts/verify.sh --quick"
+              },
+              "target": { "type": "string" },
+              "artifactFrom": { "type": "string" },
+              "timeout_s": { "type": "integer", "minimum": 1, "default": 3600 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

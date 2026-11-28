@@ -1,0 +1,223 @@
+"""MCP surface: thin adapter over ``devenv.core.dispatch`` (no MCP SDK required).
+
+``call_tool`` / ``list_tools`` form an in-process registry usable by parity tests.
+``python -m devenv.surfaces.mcp_server`` runs a minimal newline-delimited JSON-RPC
+stdio loop (initialize, ping, tools/list, tools/call) without the ``mcp`` package.
+
+Authz
+-----
+* Literal ``token`` / ``password`` argument values are rejected by core dispatch
+  (``authz`` envelope); pass ``token_env`` (an env var *name*) instead.
+* Remote unauthenticated MCP is OUT OF SCOPE. The stdio transport is local-only.
+  An optional auth gate exists: with ``DEVENV_MCP_REQUIRE_AUTH=1`` every call must
+  carry ``auth_token_env`` naming an environment variable whose value equals
+  ``DEVENV_MCP_TOKEN``; otherwise the call returns an ``authz`` envelope.
+  ``auth_token_env`` is consumed by the gate and never forwarded to dispatch.
+"""
+
+from __future__ import annotations
+
+import hmac
+import json
+import os
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from ..core.dispatch import COMMANDS, Command, dispatch
+from ..core.envelope import error_envelope, utc_now_iso
+from ..core.errors import DevenvError
+
+__all__ = ["TOOL_NAMES", "call_tool", "list_tools", "main"]
+
+_STR = {"type": "string"}
+_AUTH_PROP = {"auth_token_env": {"type": "string", "description": "Env var NAME holding the auth token"}}
+_ARTIFACT = {
+    "type": "object",
+    "properties": {k: _STR for k in ("kind", "name", "version", "digest", "uri", "platform")},
+    "required": ["kind", "name", "version", "digest"],
+    "additionalProperties": False,
+}
+_HANDLE = {
+    "type": "object",
+    "properties": {k: _STR for k in ("orchestrator", "target_id", "host_id", "id", "created_at")},
+    "required": ["orchestrator", "target_id", "host_id", "id", "created_at"],
+    "additionalProperties": False,
+}
+
+
+def _schema(props: dict | None = None, required: list[str] | None = None) -> dict:
+    s: dict = {"type": "object", "properties": {**(props or {}), **_AUTH_PROP},
+               "additionalProperties": False}
+    if required:
+        s["required"] = required
+    return s
+
+
+# tool name -> (command name, description, inputSchema)
+_TOOLS: dict[str, tuple[str, str, dict]] = {
+    "devenv_hosts_list": ("hosts.list", "List configured hosts.", _schema()),
+    "devenv_hosts_probe": (
+        "hosts.probe", "Probe one host (host_id) or all hosts (all=true).",
+        _schema({"host_id": _STR, "all": {"type": "boolean"}}),
+    ),
+    "devenv_hosts_doctor": (
+        "hosts.doctor", "Run doctor checks for a host.", _schema({"host_id": _STR}, ["host_id"]),
+    ),
+    "devenv_targets_list": ("targets.list", "List deployment targets.", _schema()),
+    "devenv_targets_show": (
+        "targets.show", "Show one target.", _schema({"target_id": _STR}, ["target_id"]),
+    ),
+    "devenv_orchestrators_list": ("orchestrators.list", "List orchestrator drivers.", _schema()),
+    "devenv_guests_list": ("guests.list", "List guest drivers.", _schema()),
+    "devenv_doctor": ("doctor", "Run doctor checks across all hosts.", _schema()),
+    "devenv_deploy": (
+        "deploy", "Deploy an artifact to a target.",
+        _schema(
+            {
+                "target_id": _STR, "artifact": _ARTIFACT, "orchestrator": _STR, "host_id": _STR,
+                "config": {"type": "object"}, "dry_run": {"type": "boolean"},
+            },
+            ["target_id", "artifact"],
+        ),
+    ),
+    "devenv_manage_status": (
+        "manage.status", "Status of a deployment handle.", _schema({"handle": _HANDLE}, ["handle"]),
+    ),
+    "devenv_manage_destroy": (
+        "manage.destroy", "Destroy a deployment.",
+        _schema({"handle": _HANDLE, "force": {"type": "boolean"}}, ["handle"]),
+    ),
+    "devenv_provision_host": (
+        "provision.host",
+        "Install or plan a dev toolchain stack on a host.",
+        _schema(
+            {
+                "host_id": _STR,
+                "stack": {
+                    "oneOf": [
+                        {"type": "array", "items": _STR},
+                        _STR,
+                    ],
+                },
+                "dry_run": {"type": "boolean"},
+                "force": {"type": "boolean"},
+            },
+            ["host_id"],
+        ),
+    ),
+}
+
+assert all(cmd in COMMANDS for cmd, _, _ in _TOOLS.values()), "tool maps to unknown command"
+
+TOOL_NAMES: frozenset[str] = frozenset(_TOOLS)
+
+
+def list_tools() -> list[dict]:
+    """Return ``[{name, description, inputSchema}, ...]`` sorted by name."""
+    return [
+        {"name": n, "description": _TOOLS[n][1], "inputSchema": json.loads(json.dumps(_TOOLS[n][2]))}
+        for n in sorted(_TOOLS)
+    ]
+
+
+def _auth_gate(arguments: Mapping[str, Any]) -> DevenvError | None:
+    if os.environ.get("DEVENV_MCP_REQUIRE_AUTH") != "1":
+        return None
+    expected = os.environ.get("DEVENV_MCP_TOKEN", "")
+    env_name = arguments.get("auth_token_env")
+    if not expected or not isinstance(env_name, str) or not env_name:
+        return DevenvError("authz", "authentication required: provide auth_token_env (env var name)",
+                           path="auth_token_env")
+    supplied = os.environ.get(env_name, "")
+    if not supplied or not hmac.compare_digest(supplied.encode(), expected.encode()):
+        return DevenvError("authz", "authentication failed", path="auth_token_env")
+    return None
+
+
+def call_tool(
+    name: str,
+    arguments: dict | None = None,
+    *,
+    root: Path | None = None,
+    local_path: Path | None = None,
+    workdir: Path | None = None,
+) -> dict:
+    """Invoke one tool and return a DevenvCommandEnvelope dict. Never raises."""
+    started = utc_now_iso()
+    try:
+        entry = _TOOLS.get(name) if isinstance(name, str) else None
+        if entry is None:
+            return error_envelope(
+                str(name) if isinstance(name, str) and name else "unknown",
+                DevenvError("invalid_input", f"unknown tool: {name!r}; known: {', '.join(sorted(_TOOLS))}",
+                            path="name"),
+                started_at=started,
+            )
+        label = COMMANDS[entry[0]][0]
+        if arguments is None:
+            arguments = {}
+        if not isinstance(arguments, Mapping):
+            return error_envelope(label, DevenvError("invalid_input", "arguments must be an object",
+                                                     path="arguments"), started_at=started)
+        denied = _auth_gate(arguments)
+        if denied is not None:
+            return error_envelope(label, denied, started_at=started)
+        # Drop the auth key and any underscore-private keys (e.g. test-only ``_which`` hooks)
+        # so remote callers can't inject non-JSON behavior into dispatch.
+        args = {k: v for k, v in arguments.items()
+                if k != "auth_token_env" and not (isinstance(k, str) and k.startswith("_"))}
+        return dispatch(Command(entry[0], args), root=root, local_path=local_path, workdir=workdir)
+    except Exception as exc:  # noqa: BLE001 - surface must never raise
+        return error_envelope("unknown", DevenvError("internal", f"internal error: {type(exc).__name__}"),
+                              started_at=started)
+
+
+# ---------------------------------------------------------------- stdio JSON-RPC
+_PROTOCOL = "2024-11-05"
+
+
+def _handle_rpc(msg: Any) -> dict | None:
+    if not isinstance(msg, dict) or "method" not in msg:
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "invalid request"}}
+    method, mid, params = msg["method"], msg.get("id"), msg.get("params") or {}
+    if "id" not in msg:  # notification
+        return None
+
+    def ok(result: Any) -> dict:
+        return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+    if method == "initialize":
+        return ok({"protocolVersion": _PROTOCOL, "capabilities": {"tools": {}},
+                   "serverInfo": {"name": "devenv", "version": "0"}})
+    if method == "ping":
+        return ok({})
+    if method == "tools/list":
+        return ok({"tools": list_tools()})
+    if method == "tools/call":
+        if not isinstance(params, dict):
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "invalid params"}}
+        env = call_tool(params.get("name"), params.get("arguments"))
+        return ok({"content": [{"type": "text", "text": json.dumps(env)}],
+                   "structuredContent": env, "isError": not env.get("ok", False)})
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"method not found: {method}"}}
+
+
+def main(argv: list[str] | None = None) -> int:
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            resp = _handle_rpc(json.loads(line))
+        except json.JSONDecodeError:
+            resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
+        if resp is not None:
+            sys.stdout.write(json.dumps(resp) + "\n")
+            sys.stdout.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

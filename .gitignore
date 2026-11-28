@@ -1,0 +1,50 @@
+# Local lab inventory (hostnames, IPs, personal paths) — never commit
+config/devenv.local.yaml
+config/devenv.local.yml
+hosts.local/
+*.local.yaml
+
+# Secrets & credentials
+.env
+.env.*
+!.env.example
+**/*.pem
+**/*.key
+**/id_rsa
+**/id_ed25519
+!**/id_ed25519.pub
+**/kubeconfig
+**/*kubeconfig*
+**/credentials.json
+**/service-account*.json
+**/.aws/credentials
+**/.azure/
+**/gcloud-service-account*.json
+
+# Runtime / verify
+.devenv/
+target/verify/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+dist/
+*.egg-info/
+.coverage
+htmlcov/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+web/node_modules/
+web/dist/
+node_modules/
+
+# Fictional test fixtures (RFC 2606 .invalid hosts) must stay tracked
+!tests/fixtures/*.local.yaml
+
+# Personal hardware planning notes (not public)
+spec/plan-my-software-development-infr.md

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://devenv.local/contracts/envelope.schema.json",
+  "title": "DevenvCommandEnvelope",
+  "description": "Stable JSON envelope for every devenv CLI/API/MCP command (mirrors iacforge --json style).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ok", "command", "host", "started_at", "finished_at", "exit_code"],
+  "properties": {
+    "ok": { "type": "boolean" },
+    "command": { "type": "string", "minLength": 1 },
+    "host": { "type": "string", "description": "Host ID that executed the command" },
+    "started_at": { "type": "string", "format": "date-time" },
+    "finished_at": { "type": "string", "format": "date-time" },
+    "exit_code": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "data": { "description": "Command-specific payload" },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_input",
+            "unknown_host",
+            "unknown_target",
+            "unknown_orchestrator",
+            "unsupported_platform",
+            "missing_tool",
+            "dependency_fault",
+            "timeout",
+            "authz",
+            "partial_state",
+            "internal"
+          ]
+        },
+        "message": { "type": "string" },
+        "path": { "type": "string" },
+        "retryable": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}

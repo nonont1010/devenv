@@ -1,0 +1,417 @@
+"""Typer CLI: parse args → ``dispatch(Command)`` → print envelope."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+from typing import Any
+from urllib.parse import unquote, urlparse
+
+import typer
+
+from devenv.core.dispatch import Command, dispatch
+
+app = typer.Typer(
+    help="Software development environment orchestration.",
+    no_args_is_help=True,
+    add_completion=False,
+)
+hosts_app = typer.Typer(help="Host registry.")
+targets_app = typer.Typer(help="Build targets.")
+orchestrators_app = typer.Typer(help="Orchestrator drivers.")
+guests_app = typer.Typer(help="Guest OS drivers.")
+manage_app = typer.Typer(help="Deployment lifecycle.")
+provision_app = typer.Typer(help="Host stack provisioning.")
+
+app.add_typer(hosts_app, name="hosts")
+app.add_typer(targets_app, name="targets")
+app.add_typer(orchestrators_app, name="orchestrators")
+app.add_typer(guests_app, name="guests")
+app.add_typer(manage_app, name="manage")
+app.add_typer(provision_app, name="provision")
+
+class _Opts:
+    __slots__ = ("json", "root", "local")
+
+    def __init__(self, *, json_out: bool, root: Path | None, local: Path | None) -> None:
+        self.json = json_out
+        self.root = root
+        self.local = local
+
+
+@app.callback()
+def _global_options(
+    ctx: typer.Context,
+    json_out: bool = typer.Option(
+        False,
+        "--json/--no-json",
+        help="Print full command envelope JSON.",
+    ),
+    root: Path | None = typer.Option(None, "--root", exists=False, file_okay=False, resolve_path=True),
+    local: Path | None = typer.Option(
+        None,
+        "--local",
+        exists=False,
+        file_okay=True,
+        dir_okay=False,
+        resolve_path=True,
+        help="Path to devenv.local.yaml",
+    ),
+) -> None:
+    """Global options apply to all subcommands."""
+    ctx.obj = _Opts(json_out=json_out, root=root, local=local)
+
+
+def _opts(ctx: typer.Context) -> _Opts:
+    node = ctx
+    while node is not None:
+        if isinstance(node.obj, _Opts):
+            return node.obj
+        node = node.parent
+    return _Opts(json_out=False, root=None, local=None)
+
+
+def _normalize_argv(argv: list[str]) -> list[str]:
+    """Move global flags ahead of subcommands (Typer nested groups do not accept them at the tail)."""
+    value_flags = {"--root", "--local"}
+    globals_out: list[str] = []
+    rest: list[str] = []
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok in ("--json", "--no-json"):
+            globals_out.append(tok)
+            i += 1
+            continue
+        for flag in value_flags:
+            if tok == flag:
+                if i + 1 < len(argv):
+                    globals_out.extend([tok, argv[i + 1]])
+                    i += 2
+                else:
+                    rest.append(tok)
+                    i += 1
+                break
+            if tok.startswith(flag + "="):
+                globals_out.append(tok)
+                i += 1
+                break
+        else:
+            rest.append(tok)
+            i += 1
+    return globals_out + rest
+
+
+def _emit(ctx: typer.Context, env: dict[str, Any]) -> None:
+    if _opts(ctx).json:
+        typer.echo(json.dumps(env, indent=2))
+    else:
+        _print_human(env)
+    raise typer.Exit(code=int(env.get("exit_code", 1)))
+
+
+def _run(ctx: typer.Context, name: str, args: dict[str, Any], *, workdir: Path | None = None) -> None:
+    o = _opts(ctx)
+    env = dispatch(
+        Command(name, args),
+        root=o.root,
+        local_path=o.local,
+        workdir=workdir,
+    )
+    _emit(ctx, env)
+
+
+def _artifact_dict(
+    artifact: str,
+    *,
+    kind: str,
+    name: str | None,
+    version: str,
+    digest: str | None,
+) -> dict[str, str]:
+    uri = artifact
+    path: Path | None = None
+    if artifact.startswith("file://"):
+        parsed = urlparse(artifact)
+        path = Path(unquote(parsed.path))
+        uri = artifact
+    elif "://" not in artifact:
+        path = Path(artifact).expanduser().resolve()
+        uri = path.as_uri()
+    art_name = name or (path.name if path else "artifact")
+    art_digest = digest
+    if art_digest is None and kind == "file":
+        if path is None or not path.is_file():
+            raise typer.BadParameter("file artifact requires an existing local path")
+        art_digest = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    if art_digest is None:
+        raise typer.BadParameter("--digest is required for non-file artifacts")
+    out: dict[str, str] = {
+        "kind": kind,
+        "name": art_name,
+        "version": version,
+        "digest": art_digest,
+        "uri": uri,
+    }
+    return out
+
+
+def _handle_from_cli(
+    handle_json: str | None,
+    *,
+    orchestrator: str | None,
+    target_id: str | None,
+    host_id: str | None,
+    handle_id: str | None,
+    created_at: str | None,
+) -> dict[str, str]:
+    if handle_json:
+        try:
+            raw = json.loads(handle_json)
+        except json.JSONDecodeError as exc:
+            raise typer.BadParameter(f"invalid --handle-json: {exc}") from exc
+        if not isinstance(raw, dict):
+            raise typer.BadParameter("--handle-json must be a JSON object")
+        return {k: str(v) for k, v in raw.items()}
+    fields = {
+        "orchestrator": orchestrator,
+        "target_id": target_id,
+        "host_id": host_id,
+        "id": handle_id,
+        "created_at": created_at,
+    }
+    if any(v for v in fields.values()):
+        missing = [k for k, v in fields.items() if not v]
+        if missing:
+            raise typer.BadParameter(
+                f"--handle-json or all handle fields required; missing: {', '.join(missing)}"
+            )
+        return {k: str(v) for k, v in fields.items() if v is not None}
+    raise typer.BadParameter("provide --handle-json or --orchestrator --target-id --host-id --id [--created-at]")
+
+
+def _print_human(env: dict[str, Any]) -> None:
+    if not env.get("ok"):
+        err = env.get("error") or {}
+        typer.echo(f"error [{err.get('code', '?')}]: {err.get('message', 'unknown')}")
+        return
+    cmd = env.get("command", "")
+    data = env.get("data") or {}
+    if cmd == "hosts list":
+        for h in data.get("hosts", []):
+            typer.echo(h.get("id", "?"))
+    elif cmd == "hosts probe":
+        for rep in data.get("reports", []):
+            miss = rep.get("missing_tools") or []
+            tag = "ok" if rep.get("ok") else f"missing_tools={','.join(miss) or '?'}"
+            typer.echo(f"{rep.get('host', '?')}: {tag}")
+    elif cmd == "hosts doctor":
+        miss = data.get("missing_tools") or []
+        tag = "ok" if data.get("ok") else f"missing_tools={','.join(miss) or '?'}"
+        typer.echo(f"{data.get('host', '?')}: {tag}")
+    elif cmd == "targets list":
+        for t in data.get("targets", []):
+            typer.echo(t.get("id", "?"))
+    elif cmd == "targets show":
+        t = data.get("target") or {}
+        typer.echo(t.get("id", "?"))
+    elif cmd == "orchestrators list":
+        for o in data.get("orchestrators", []):
+            typer.echo(o.get("name", "?"))
+    elif cmd == "guests list":
+        for g in data.get("guests", []):
+            typer.echo(g.get("name", "?"))
+    elif cmd == "doctor":
+        summary = "ok" if data.get("ok") else "degraded"
+        typer.echo(f"doctor: {summary}")
+        for rep in data.get("hosts", []):
+            miss = rep.get("missing_tools") or []
+            tag = "ok" if rep.get("ok") else f"missing_tools={','.join(miss) or '?'}"
+            typer.echo(f"  {rep.get('host', '?')}: {tag}")
+    elif cmd == "deploy":
+        h = data.get("handle") or {}
+        typer.echo(f"handle id={h.get('id', '?')}")
+        if data.get("dry_run"):
+            typer.echo("dry_run=true")
+    elif cmd == "manage status":
+        h = data.get("handle") or {}
+        typer.echo(
+            f"handle id={h.get('id', '?')} phase={data.get('phase', '?')} "
+            f"healthy={data.get('healthy', '?')}"
+        )
+    elif cmd == "manage destroy":
+        h = data.get("handle") or {}
+        typer.echo(f"destroyed handle id={h.get('id', '?')}")
+    elif cmd == "provision host":
+        comps = data.get("components") or []
+        for comp in comps:
+            typer.echo(f"{comp.get('id', '?')}: {comp.get('status', '?')}")
+        if data.get("dry_run"):
+            typer.echo("dry_run=true")
+    else:
+        typer.echo(cmd or "ok")
+
+
+@hosts_app.command("list")
+def hosts_list(ctx: typer.Context) -> None:
+    _run(ctx, "hosts.list", {})
+
+
+@hosts_app.command("probe")
+def hosts_probe(
+    ctx: typer.Context,
+    host: str | None = typer.Option(None, "--host", help="Host id to probe."),
+    all_hosts: bool = typer.Option(False, "--all", help="Probe every host."),
+) -> None:
+    if all_hosts and host:
+        raise typer.BadParameter("use either --host or --all, not both")
+    if all_hosts:
+        args: dict[str, Any] = {"all": True}
+    elif host:
+        args = {"host_id": host}
+    else:
+        raise typer.BadParameter("hosts probe requires --host ID or --all")
+    _run(ctx, "hosts.probe", args)
+
+
+@hosts_app.command("doctor")
+def hosts_doctor(
+    ctx: typer.Context,
+    host: str = typer.Option(..., "--host", help="Host id."),
+) -> None:
+    _run(ctx, "hosts.doctor", {"host_id": host})
+
+
+@targets_app.command("list")
+def targets_list(ctx: typer.Context) -> None:
+    _run(ctx, "targets.list", {})
+
+
+@targets_app.command("show")
+def targets_show(ctx: typer.Context, target_id: str = typer.Argument(..., help="Target id.")) -> None:
+    _run(ctx, "targets.show", {"target_id": target_id})
+
+
+@orchestrators_app.command("list")
+def orchestrators_list(ctx: typer.Context) -> None:
+    _run(ctx, "orchestrators.list", {})
+
+
+@guests_app.command("list")
+def guests_list(ctx: typer.Context) -> None:
+    _run(ctx, "guests.list", {})
+
+
+@app.command("doctor")
+def doctor_cmd(ctx: typer.Context) -> None:
+    _run(ctx, "doctor", {})
+
+
+@app.command("deploy")
+def deploy_cmd(
+    ctx: typer.Context,
+    target: str = typer.Option(..., "--target", help="Target id."),
+    artifact: str = typer.Option(..., "--artifact", help="Artifact URI or local path."),
+    kind: str = typer.Option("file", "--kind"),
+    name: str | None = typer.Option(None, "--name"),
+    version: str = typer.Option("0", "--version"),
+    digest: str | None = typer.Option(None, "--digest"),
+    orchestrator: str = typer.Option("local_fs", "--orchestrator"),
+    host: str | None = typer.Option(None, "--host", help="Host id (default local)."),
+    dest: str | None = typer.Option(None, "--dest", help="Relative dest under workdir (local_fs)."),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    workdir: Path | None = typer.Option(
+        None,
+        "--workdir",
+        file_okay=False,
+        dir_okay=True,
+        resolve_path=True,
+    ),
+) -> None:
+    art = _artifact_dict(artifact, kind=kind, name=name, version=version, digest=digest)
+    args: dict[str, Any] = {
+        "target_id": target,
+        "artifact": art,
+        "orchestrator": orchestrator,
+        "dry_run": dry_run,
+    }
+    if host is not None:
+        args["host_id"] = host
+    config: dict[str, str] = {}
+    if dest is not None:
+        config["dest"] = dest
+    if config:
+        args["config"] = config
+    _run(ctx, "deploy", args, workdir=workdir)
+
+
+@manage_app.command("status")
+def manage_status(
+    ctx: typer.Context,
+    handle_json: str | None = typer.Option(None, "--handle-json"),
+    orchestrator: str | None = typer.Option(None, "--orchestrator"),
+    target_id: str | None = typer.Option(None, "--target-id"),
+    host_id: str | None = typer.Option(None, "--host-id"),
+    handle_id: str | None = typer.Option(None, "--id"),
+    created_at: str | None = typer.Option(None, "--created-at", help="Required with discrete handle fields."),
+) -> None:
+    handle = _handle_from_cli(
+        handle_json,
+        orchestrator=orchestrator,
+        target_id=target_id,
+        host_id=host_id,
+        handle_id=handle_id,
+        created_at=created_at,
+    )
+    _run(ctx, "manage.status", {"handle": handle})
+
+
+@provision_app.command("host")
+def provision_host_cmd(
+    ctx: typer.Context,
+    host: str = typer.Option(..., "--host", help="Host inventory id."),
+    stack: str | None = typer.Option(
+        None,
+        "--stack",
+        help="Comma-separated component ids (default: config provisioner.default_stack).",
+    ),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Plan only; no remote mutation."),
+    force: bool = typer.Option(False, "--force", help="Re-run installers even if probe says present."),
+) -> None:
+    args: dict[str, Any] = {"host_id": host, "dry_run": dry_run, "force": force}
+    if stack is not None:
+        args["stack"] = [part.strip() for part in stack.split(",") if part.strip()]
+    _run(ctx, "provision.host", args)
+
+
+@manage_app.command("destroy")
+def manage_destroy(
+    ctx: typer.Context,
+    handle_json: str | None = typer.Option(None, "--handle-json"),
+    orchestrator: str | None = typer.Option(None, "--orchestrator"),
+    target_id: str | None = typer.Option(None, "--target-id"),
+    host_id: str | None = typer.Option(None, "--host-id"),
+    handle_id: str | None = typer.Option(None, "--id"),
+    created_at: str | None = typer.Option(None, "--created-at"),
+    force: bool = typer.Option(False, "--force"),
+) -> None:
+    handle = _handle_from_cli(
+        handle_json,
+        orchestrator=orchestrator,
+        target_id=target_id,
+        host_id=host_id,
+        handle_id=handle_id,
+        created_at=created_at,
+    )
+    _run(ctx, "manage.destroy", {"handle": handle, "force": force})
+
+
+def main() -> None:
+    sys.argv[1:] = _normalize_argv(sys.argv[1:])
+    app()
+
+
+if __name__ == "__main__":
+    main()
