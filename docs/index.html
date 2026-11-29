@@ -136,11 +136,38 @@ dialog.lightbox .bar{display:flex;justify-content:space-between;align-items:cent
 
 /* docs hub */
 .hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.hub a.card{display:block;color:var(--body);transition:transform .2s,box-shadow .2s}
-.hub a.card:hover{transform:translateY(-3px);box-shadow:0 0 26px rgba(0,229,255,.35);text-decoration:none}
+.hub .card{color:var(--body);transition:transform .2s,box-shadow .2s;cursor:default}
+.hub .card:hover{transform:translateY(-3px);box-shadow:0 0 26px rgba(0,229,255,.35)}
 .hub .card h3{color:var(--cyan);font-size:1.05rem;margin-bottom:4px}
 .hub .card p{margin:0;color:var(--muted);font-size:.9rem}
 .hub .card .path{display:block;margin-top:10px;font-family:var(--fmono);font-size:.78rem;color:var(--mono)}
+.hub .card .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.hub .card .actions a{font-size:.78rem;font-family:var(--fmono)}
+
+/* markdown viewer */
+#md-viewer{margin-top:28px;padding:0;overflow:hidden}
+#md-viewer[hidden]{display:none!important}
+.md-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(0,229,255,.3);background:rgba(3,6,16,.85)}
+.md-toolbar #md-title{flex:1;min-width:120px;font-family:var(--fmono);color:var(--cyan);font-size:.95rem}
+.md-toolbar .btn{padding:6px 12px;font-size:.82rem}
+.md-body{padding:22px 24px 36px;max-width:860px;color:var(--body);line-height:1.7}
+.md-body h1,.md-body h2,.md-body h3,.md-body h4{color:var(--text);margin:1.4em 0 .5em}
+.md-body h1{font-size:1.75rem;border-bottom:1px solid rgba(0,229,255,.25);padding-bottom:.35em}
+.md-body h2{font-size:1.35rem}
+.md-body h2::before{content:none}
+.md-body a{color:var(--cyan)}
+.md-body code{font-family:var(--fmono);font-size:.88em;color:var(--mono);background:rgba(0,229,255,.08);padding:.1em .35em;border-radius:4px}
+.md-body pre{background:#030610;border:1px solid rgba(56,189,248,.3);border-radius:8px;padding:14px;overflow-x:auto}
+.md-body pre code{background:none;padding:0;color:var(--mono);font-size:.85rem}
+.md-body table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92rem}
+.md-body th,.md-body td{border:1px solid rgba(56,189,248,.3);padding:8px 10px;text-align:left}
+.md-body th{background:rgba(0,229,255,.08);color:var(--text)}
+.md-body blockquote{margin:1em 0;padding:.4em 1em;border-left:3px solid var(--cyan);color:var(--muted);background:rgba(0,229,255,.04)}
+.md-body ul,.md-body ol{padding-left:1.4em}
+.md-body img{max-width:100%;height:auto;border-radius:6px}
+.md-status,.md-error{color:var(--muted)}
+.md-error{color:var(--magenta)}
+.md-noscript{color:var(--muted);font-size:.9rem;margin-top:12px}
 
 footer{margin-top:72px;padding:28px 0 48px;border-top:1px solid rgba(0,229,255,.25);color:var(--muted);font-size:.88rem}
 footer p{margin:6px 0}
@@ -193,9 +220,9 @@ footer p{margin:6px 0}
         <button class="copy" style="position:static" type="button" data-copy-target="install-cmd">Copy</button>
       </div>
       <div class="cta">
-        <a class="btn solid" href="usermanual/README.md">User manual</a>
+        <a class="btn solid" href="?doc=usermanual/README.md" data-md="usermanual/README.md">User manual</a>
         <a class="btn" href="https://github.com/nonont1010/devenv">GitHub repo</a>
-        <a class="btn" href="architecture.md">Architecture</a>
+        <a class="btn" href="?doc=architecture.md" data-md="architecture.md">Architecture</a>
       </div>
     </div>
     <div class="counters" aria-label="Capability counters">
@@ -251,16 +278,49 @@ footer p{margin:6px 0}
 
 <section id="docs" aria-labelledby="docs-h">
   <h2 id="docs-h">Documentation hub</h2>
-  <p class="lead">Everything is plain Markdown in this repository.</p>
+  <p class="lead">Open a guide for a full in-page Markdown render (GFM via <code>marked</code> + DOMPurify), or download the raw <code>.md</code> source.</p>
   <div class="hub">
-    <a class="panel card" href="purpose.md"><h3>Purpose</h3><p>Why devenv exists, scope and non-goals.</p><span class="path">docs/purpose.md</span></a>
-    <a class="panel card" href="architecture.md"><h3>Architecture</h3><p>Components, sequences and diagrams.</p><span class="path">docs/architecture.md</span></a>
-    <a class="panel card" href="running.md"><h3>Running</h3><p>Install, configure, and run each surface.</p><span class="path">docs/running.md</span></a>
-    <a class="panel card" href="how-to.md"><h3>How-to</h3><p>Task recipes: provision, deploy, manage.</p><span class="path">docs/how-to.md</span></a>
-    <a class="panel card" href="TESTING.md"><h3>Testing</h3><p>Tiers, the verify gate and how to run them.</p><span class="path">docs/TESTING.md</span></a>
-    <a class="panel card" href="EVIDENCE.md"><h3>Evidence</h3><p>What was verified and the proof behind it.</p><span class="path">docs/EVIDENCE.md</span></a>
-    <a class="panel card" href="usermanual/README.md"><h3>User manual</h3><p>Operator guide from first run to day-2.</p><span class="path">docs/usermanual/README.md</span></a>
+    <article class="panel card" data-md="purpose.md">
+      <h3>Purpose</h3><p>Why devenv exists, scope and non-goals.</p><span class="path">docs/purpose.md</span>
+      <span class="actions"><a href="?doc=purpose.md" data-md="purpose.md">View rendered</a> · <a href="purpose.md" download="purpose.md">Download .md</a></span>
+    </article>
+    <article class="panel card" data-md="architecture.md">
+      <h3>Architecture</h3><p>Components, sequences and diagrams.</p><span class="path">docs/architecture.md</span>
+      <span class="actions"><a href="?doc=architecture.md" data-md="architecture.md">View rendered</a> · <a href="architecture.md" download="architecture.md">Download .md</a></span>
+    </article>
+    <article class="panel card" data-md="running.md">
+      <h3>Running</h3><p>Install, configure, and run each surface.</p><span class="path">docs/running.md</span>
+      <span class="actions"><a href="?doc=running.md" data-md="running.md">View rendered</a> · <a href="running.md" download="running.md">Download .md</a></span>
+    </article>
+    <article class="panel card" data-md="how-to.md">
+      <h3>How-to</h3><p>Task recipes: provision, deploy, manage.</p><span class="path">docs/how-to.md</span>
+      <span class="actions"><a href="?doc=how-to.md" data-md="how-to.md">View rendered</a> · <a href="how-to.md" download="how-to.md">Download .md</a></span>
+    </article>
+    <article class="panel card" data-md="TESTING.md">
+      <h3>Testing</h3><p>Tiers, the verify gate and how to run them.</p><span class="path">docs/TESTING.md</span>
+      <span class="actions"><a href="?doc=TESTING.md" data-md="TESTING.md">View rendered</a> · <a href="TESTING.md" download="TESTING.md">Download .md</a></span>
+    </article>
+    <article class="panel card" data-md="EVIDENCE.md">
+      <h3>Evidence</h3><p>What was verified and the proof behind it.</p><span class="path">docs/EVIDENCE.md</span>
+      <span class="actions"><a href="?doc=EVIDENCE.md" data-md="EVIDENCE.md">View rendered</a> · <a href="EVIDENCE.md" download="EVIDENCE.md">Download .md</a></span>
+    </article>
+    <article class="panel card" data-md="usermanual/README.md">
+      <h3>User manual</h3><p>Operator guide from first run to day-2.</p><span class="path">docs/usermanual/README.md</span>
+      <span class="actions"><a href="?doc=usermanual/README.md" data-md="usermanual/README.md">View rendered</a> · <a href="usermanual/README.md" download="README.md">Download .md</a></span>
+    </article>
   </div>
+
+  <article class="panel" id="md-viewer" hidden aria-live="polite" aria-label="Rendered documentation">
+    <div class="md-toolbar">
+      <strong id="md-title">document.md</strong>
+      <a class="btn" id="md-download" href="#" download>Download raw .md</a>
+      <a class="btn" id="md-raw" href="#" target="_blank" rel="noopener noreferrer">Raw on GitHub</a>
+      <a class="btn" id="md-github" href="#" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+      <button class="btn" type="button" id="md-close">Close</button>
+    </div>
+    <div class="md-body" id="md-body"></div>
+  </article>
+  <noscript class="md-noscript"><p>JavaScript is required for in-page Markdown rendering. You can still open or download the <code>.md</code> files linked above.</p></noscript>
 </section>
 </main>
 
@@ -414,5 +474,6 @@ footer p{margin:6px 0}
   $("lb-close").addEventListener("click",function(){lb.close()});
 })();
 </script>
+<script type="module" src="assets/js/md-viewer.js"></script>
 </body>
 </html>
