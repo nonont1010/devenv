@@ -1,6 +1,6 @@
 # Operator Quickstart
 
-> **Status note:** This page describes the target workflow. Built today: `hosts`, `targets`, `orchestrators`, `guests`, `doctor`, `deploy` and `manage status|destroy` (`local_fs` only), and `provision host`. `devenv build`, `devenv test`, `devenv pipeline`, and `manage logs|exec` are **planned, not in the CLI**. For verified commands see the [user manual](../usermanual/README.md) and [How-to](../how-to.md); [Purpose → maturity](../purpose.md#maturity-at-a-glance) is authoritative.
+> **Status note:** This page describes the target workflow. Built today: `hosts`, `targets`, `orchestrators`, `guests`, `doctor`, `deploy` and `manage status|destroy` (`local_fs` only), `provision host`, and `pipeline run|status`. `devenv build`, `devenv test`, and `manage logs|exec` are **planned, not in the CLI**. For verified commands see the [user manual](../usermanual/README.md) and [How-to](../how-to.md); [Purpose → maturity](../purpose.md#maturity-at-a-glance) is authoritative.
 
 This guide walks through bringing up `devenv` on a local lab using abstract **`host_types`**. Concrete hostnames, SSH aliases, and checkout paths live only in your local gitignored `config/devenv.local.yaml`.
 
@@ -190,7 +190,7 @@ devenv provision host --host linux-rolling-01 --dry-run
 
 ## 6. Using `devenv` From AI Agents (MCP)
 
-Every dispatch command has a 1:1 MCP tool counterpart (`devenv_hosts_list`, `devenv_targets_list`, `devenv_deploy`, `devenv_manage_status`, `devenv_doctor`, `devenv_provision_host`, etc. — 12 tools) returning the exact same `DevenvCommandEnvelope` payload and exit code.
+Every dispatch command has a 1:1 MCP tool counterpart (`devenv_hosts_list`, `devenv_targets_list`, `devenv_deploy`, `devenv_manage_status`, `devenv_doctor`, `devenv_provision_host`, `devenv_pipeline_run`, etc. — 14 tools) returning the exact same `DevenvCommandEnvelope` payload and exit code.
 
 - Credentials are inherited from the process environment — never passed as literal `--token` arguments (literals are rejected with `authz`).
 - Interactive desktop-only operations (such as launching a local Parallels GUI viewer on an `apple_silicon_workstation`) remain CLI-only.

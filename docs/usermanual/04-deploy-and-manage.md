@@ -128,4 +128,4 @@ $D --json guests list | jq -r '.data.guests[] | [.name,.maturity] | @tsv'
 
 ## Not available yet
 
-`devenv build`, `devenv test`, `devenv pipeline run`, `devenv registry publish|pull`, `manage logs|exec`. Older pages ([`user/targets-and-deploy.md`](../user/targets-and-deploy.md), [`architecture/sequences.md`](../architecture/sequences.md)) describe these as part of the design.
+`devenv build`, `devenv test`, `devenv registry publish|pull`, `manage logs|exec`. Pipeline runner is separate: [pipelines](../user/pipelines.md).

@@ -108,7 +108,7 @@ devenv [--json] [--root DIR] [--local FILE] COMMAND ...
 | `devenv manage destroy` | same handle options, plus `--force` | Idempotent |
 | `devenv provision host` | `--host ID` (required), `--stack a,b,c`, `--dry-run`, `--force` | Linux hosts only |
 
-Not in the CLI (despite appearing in older design docs): `build`, `test`, `pipeline`, `registry`, `manage logs`, `manage exec`, `guests provision/ssh/...`. See [Purpose → maturity](purpose.md#maturity-at-a-glance).
+Not in the CLI (despite appearing in older design docs): `build`, `test`, `registry`, `manage logs`, `manage exec`, `guests provision/ssh/...`. Pipeline is available: [pipelines](user/pipelines.md). See [Purpose → maturity](purpose.md#maturity-at-a-glance).
 
 ## MCP server
 

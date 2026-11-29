@@ -1,0 +1,17 @@
+apiVersion: devenv/v1
+kind: Pipeline
+metadata:
+  name: devenv-self
+  repo: .
+spec:
+  stages:
+    - name: quick
+      type: verify_script
+      verify: scripts/verify.sh --quick
+      timeout_s: 600
+    - name: unit
+      type: unit
+      verify: scripts/verify.sh --tier unit
+      timeout_s: 1200
+    - name: publish
+      type: publish

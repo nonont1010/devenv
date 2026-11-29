@@ -67,12 +67,13 @@ Deeper sequence diagrams: [`architecture/sequences.md`](architecture/sequences.m
 
 | Area | Status |
 |---|---|
-| `dispatch` command table: `hosts.list/probe/doctor`, `targets.list/show`, `orchestrators.list`, `guests.list`, `doctor`, `deploy`, `manage.status`, `manage.destroy`, `provision.host` (12 commands) | **Built** |
-| CLI, MCP stdio server (12 tools), HTTP API, TUI, web UI | **Built** |
+| `dispatch` command table: `hosts.*`, `targets.*`, `orchestrators.list`, `guests.list`, `doctor`, `deploy`, `manage.*`, `provision.host`, `pipeline.run|status` (14 commands) | **Built** |
+| CLI, MCP stdio server (14 tools), HTTP API, TUI, web UI | **Built** |
 | `deploy` / `manage` through `local_fs` | **Built** — other orchestrators raise `dependency_fault` via dispatch |
 | 10 orchestrator drivers, 7 guest drivers | **Built as modules**; maturity per driver (stable/beta/scaffold) |
 | Capacity catalog + `place()` | **Built** at library level; not a dispatch command |
-| `build`, `test`, `pipeline`, `registry`, guest `ssh/provision/...` commands | **Planned** — appear in older design docs; not in the CLI |
+| Pipeline runner (`pipeline run|status`, verify-gated stages) | **Built** — see [user/pipelines](user/pipelines.md); [ADR 0001](../spec/01-software-dev-environment/adr/0001-iacforge-boundary.md) |
+| `build`, `test`, `registry`, guest `ssh/provision/...` commands | **Planned** — appear in older design docs; not in the CLI |
 | `mgtls` trust, artifact registry, live system matrix | **Planned** |
 | Remote `hosts probe` | **Not built** — probe checks `PATH` on the invoking machine and warns for non-local hosts |
 
@@ -152,3 +153,4 @@ Envelope fields: `ok`, `command`, `host`, `started_at`, `finished_at`, `exit_cod
 | [`architecture/diagrams.md`](architecture/diagrams.md) | C4 and entity-relationship Mermaid diagrams |
 | [`architecture/sequences.md`](architecture/sequences.md) | Build / test / deploy / manage / placement sequences |
 | [`../spec/01-software-dev-environment/`](../spec/01-software-dev-environment/README.md) | Contracts, schemas, plan, as-built ledger |
+| [`../spec/.../adr/0001-iacforge-boundary.md`](../spec/01-software-dev-environment/adr/0001-iacforge-boundary.md) | devenv ↔ iacforge boundary (no duplicate plan/apply) |

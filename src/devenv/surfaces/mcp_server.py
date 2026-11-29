@@ -107,6 +107,24 @@ _TOOLS: dict[str, tuple[str, str, dict]] = {
             ["host_id"],
         ),
     ),
+    "devenv_pipeline_run": (
+        "pipeline.run",
+        "Run a PipelineSpec YAML (verify_script stages require verify.sh PASS).",
+        _schema(
+            {
+                "path": _STR,
+                "workdir": _STR,
+                "root": _STR,
+                "stop_on_fail": {"type": "boolean"},
+            },
+            ["path"],
+        ),
+    ),
+    "devenv_pipeline_status": (
+        "pipeline.status",
+        "Read last pipeline run state by metadata.name.",
+        _schema({"name": _STR, "workdir": _STR}, ["name"]),
+    ),
 }
 
 assert all(cmd in COMMANDS for cmd, _, _ in _TOOLS.values()), "tool maps to unknown command"

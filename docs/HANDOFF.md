@@ -1,6 +1,6 @@
 ---
 status: IN PROGRESS — needs resume
-next: `scripts/verify.sh --tier smoke,unit,integration,contract,security` then Task 9 (pipeline runner)
+next: Task 10 artifact registry (`publish`/`pull`); then trust/mgtls (11), live system (12)
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
@@ -8,7 +8,7 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 **Docs suite:** Root [`README.md`](../README.md) is the public front door (hero, showcase gallery, quick start, surfaces, doc map, invariants); [`docs/README.md`](README.md) remains the navigational hub for architecture, operator guides, and spec links.
 
-**Status:** IN PROGRESS — needs resume (Tasks 0–8b + 1b done; linux-rolling-01 SSH trust blocks live provision; 9–14 open)
+**Status:** IN PROGRESS — needs resume (Tasks 0–9 + 1b/8b done; 10–14 open)
 
 ## Done (with evidence)
 
@@ -21,7 +21,8 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 - Surfaces (Task 8): `src/devenv/surfaces/cli.py`, `mcp_server.py`, core `dispatch.py`, TC-22 `tests/contract/test_surface_parity.py`.
 - Provisioner wiring (Task 1b): `provision.host` in `dispatch.py`, `devenv provision host`, `devenv_provision_host`, `tests/contract/test_provision_surface.py`, `docs/user/provisioning.md`.
 - UI surfaces (Task 8b): `tui.py` (`devenv-tui`), `http_api.py` (`devenv-serve`), `web/`, `tests/contract/test_http_surface.py` (TUI smoke only).
-- Verify: `scripts/verify.sh --tier smoke,unit,integration,contract,security` → `PASS 25/25 3s` (includes TC-22 surface parity).
+- Pipeline runner (Task 9): `src/devenv/pipeline/`, `pipelines/devenv-self.yaml`, ADR 0001 iacforge boundary.
+- Verify: `scripts/verify.sh --tier smoke,unit,integration,contract,security` → `PASS 35/35`.
 
 ## Invariants (do not regress)
 
@@ -44,9 +45,8 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 1. `uv sync --extra dev --extra ui`
 2. `scripts/verify.sh --tier smoke,unit,integration,contract,security` → expect `PASS …`
-3. **linux-rolling-01 SSH trust (blocks live Task 1b provision):** authorize the farm host's SSH public key on the rolling-workstation host (see `config/devenv.local.yaml`), then `devenv provision host --host linux-rolling-01`.
-4. **Task 9:** pipeline runner (`pipeline run|status`).
-5. Then registry (10), trust/mgtls (11), live system (12).
+3. **Task 10:** artifact registry (`publish`/`pull`).
+4. Then trust/mgtls (11), live system matrix (12), bootstrap checklist (13), as-built (14).
 
 Task list: `spec/01-software-dev-environment/tasks.md`  
 As-built: `spec/01-software-dev-environment/as-built.md`

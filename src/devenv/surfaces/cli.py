@@ -24,6 +24,7 @@ orchestrators_app = typer.Typer(help="Orchestrator drivers.")
 guests_app = typer.Typer(help="Guest OS drivers.")
 manage_app = typer.Typer(help="Deployment lifecycle.")
 provision_app = typer.Typer(help="Host stack provisioning.")
+pipeline_app = typer.Typer(help="Pipeline runner (verify-gated stages).")
 
 app.add_typer(hosts_app, name="hosts")
 app.add_typer(targets_app, name="targets")
@@ -31,6 +32,7 @@ app.add_typer(orchestrators_app, name="orchestrators")
 app.add_typer(guests_app, name="guests")
 app.add_typer(manage_app, name="manage")
 app.add_typer(provision_app, name="provision")
+app.add_typer(pipeline_app, name="pipeline")
 
 class _Opts:
     __slots__ = ("json", "root", "local")
@@ -193,12 +195,28 @@ def _handle_from_cli(
 
 
 def _print_human(env: dict[str, Any]) -> None:
+    cmd = env.get("command", "")
+    data = env.get("data") or {}
+    if cmd in ("pipeline run", "pipeline status") and data:
+        name = data.get("name", "?")
+        stages = data.get("stages") or []
+        if stages:
+            typer.echo(f"pipeline {name}: {'ok' if data.get('ok') else 'FAILED'}")
+            for s in stages:
+                typer.echo(
+                    f"  {s.get('name', '?')}: {s.get('status', '?')}"
+                    + (f" — {s.get('detail')}" if s.get("detail") else "")
+                )
+        elif data.get("status"):
+            typer.echo(f"pipeline {name}: {data.get('status')}")
+        if not env.get("ok"):
+            err = env.get("error") or {}
+            typer.echo(f"error [{err.get('code', '?')}]: {err.get('message', 'unknown')}")
+        return
     if not env.get("ok"):
         err = env.get("error") or {}
         typer.echo(f"error [{err.get('code', '?')}]: {err.get('message', 'unknown')}")
         return
-    cmd = env.get("command", "")
-    data = env.get("data") or {}
     if cmd == "hosts list":
         for h in data.get("hosts", []):
             typer.echo(h.get("id", "?"))
@@ -406,6 +424,31 @@ def manage_destroy(
         created_at=created_at,
     )
     _run(ctx, "manage.destroy", {"handle": handle, "force": force})
+
+
+@pipeline_app.command("run")
+def pipeline_run_cmd(
+    ctx: typer.Context,
+    path: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True, help="Pipeline YAML path."),
+    workdir: Path | None = typer.Option(None, "--workdir", help="State directory root (default: <repo>/target/devenv)."),
+    stop_on_fail: bool = typer.Option(True, "--stop-on-fail/--no-stop-on-fail"),
+) -> None:
+    args: dict[str, Any] = {"path": str(path), "stop_on_fail": stop_on_fail}
+    if workdir is not None:
+        args["workdir"] = str(workdir)
+    _run(ctx, "pipeline.run", args)
+
+
+@pipeline_app.command("status")
+def pipeline_status_cmd(
+    ctx: typer.Context,
+    name: str = typer.Argument(..., help="Pipeline metadata.name"),
+    workdir: Path | None = typer.Option(None, "--workdir"),
+) -> None:
+    args: dict[str, Any] = {"name": name}
+    if workdir is not None:
+        args["workdir"] = str(workdir)
+    _run(ctx, "pipeline.status", args)
 
 
 def main() -> None:

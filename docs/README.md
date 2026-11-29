@@ -69,6 +69,7 @@
 | [Capacity & Scheduling](user/capacity-and-scheduling.md) | `task_profile` → capacity class → placement; cloud SKU guidance |
 | [Targets, Deploy & Manage](user/targets-and-deploy.md) | Seed target matrix, orchestrators, guests, deploy/destroy |
 | [Provisioning](user/provisioning.md) | `provision host` stack and SSH reach |
+| [Pipelines](user/pipelines.md) | `pipeline run|status`, verify **PASS** gate |
 
 ### Project notes
 
@@ -82,7 +83,7 @@ Used consistently across these docs:
 |---|---|
 | **Built** | Implemented and covered by offline tests |
 | **Stable / Beta / Scaffold** | Driver maturity as reported by `devenv orchestrators list --json` / `guests list --json` |
-| **Planned** | Designed (schemas/specs may exist) but not implemented: `build`, `test`, `pipeline`, artifact registry, `mgtls` trust, live system matrix |
+| **Planned** | Designed (schemas/specs may exist) but not implemented: `build`, `test`, artifact registry, `mgtls` trust, live system matrix |
 
 ## Contracts and reference specs
 
@@ -110,4 +111,4 @@ Authoritative JSON Schemas and plugin contracts live in [`spec/01-software-dev-e
 
 ## Documentation status notes
 
-The pages under `architecture/` and `user/` were written against the full design and still mention commands that are **not in the CLI yet** (`build`, `test`, `pipeline`, `registry`, `manage logs|exec`). Each such page carries a status note; when anything disagrees with [Purpose → maturity](purpose.md#maturity-at-a-glance), the `devenv --help` output, or the [user manual](usermanual/README.md), the latter win.
+The pages under `architecture/` and `user/` were written against the full design and still mention commands that are **not in the CLI yet** (`build`, `test`, `registry`, `manage logs|exec`). Each such page carries a status note; when anything disagrees with [Purpose → maturity](purpose.md#maturity-at-a-glance), the `devenv --help` output, or the [user manual](usermanual/README.md), the latter win.

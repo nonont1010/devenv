@@ -1,9 +1,18 @@
 """iacforge driver: declarative ``Stack`` passthrough via the ``iacforge`` CLI.
 
+Boundary: spec ``01-software-dev-environment/adr/0001-iacforge-boundary.md``.
+devenv must not grow a second plan/apply engine; durable declarative infra
+belongs in iacforge. This driver only forwards subprocess calls.
+
+Implemented: ``deploy`` (apply), ``destroy``. Not yet: ``plan``, stack
+``outputs``, ``import`` (see ADR follow-ups).
+
 Layout under ``<workdir>/iacforge/<target_id>/``::
 
     state.json   marker + digests
     events.log   append-only log returned by ``logs``
+
+Config keys: ``stack``, ``provider``, ``engine``, ``yes``.
 
 Binary: ``DEVENV_IACFORGE_ROOT`` if set, else ``iacforge`` on PATH.
 """

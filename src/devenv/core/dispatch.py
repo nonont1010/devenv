@@ -343,6 +343,53 @@ def _provision_host(c: _Ctx) -> dict:
     )
 
 
+def _pipeline_run(c: _Ctx) -> dict:
+    from ..pipeline import run_pipeline
+
+    started = utc_now_iso()
+    path = Path(_req_str(c.args, "path")).expanduser()
+    root = Path(c.args["root"]).expanduser() if c.args.get("root") else c.root
+    workdir = Path(c.args["workdir"]).expanduser() if c.args.get("workdir") else None
+    stop_on_fail = bool(c.args.get("stop_on_fail", True))
+    kwargs: dict[str, Any] = {"root": root, "stop_on_fail": stop_on_fail}
+    if workdir is not None:
+        kwargs["workdir"] = workdir
+    if c.args.get("_runner") is not None:
+        kwargs["runner"] = c.args["_runner"]
+    if not path.is_file():
+        raise _bad(f"pipeline file not found: {path}", "path")
+    report = run_pipeline(path, **kwargs)
+    env = ok_envelope(
+        "pipeline run",
+        report.to_dict(),
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+    if not report.ok:
+        err = DevenvError("partial_state", f"pipeline {report.name!r}: one or more stages failed")
+        env["ok"] = False
+        env["exit_code"] = err.exit_code
+        env["error"] = err.to_dict()
+    return env
+
+
+def _pipeline_status(c: _Ctx) -> dict:
+    from ..pipeline import pipeline_status
+
+    started = utc_now_iso()
+    name = _req_str(c.args, "name")
+    workdir = Path(c.args["workdir"]).expanduser() if c.args.get("workdir") else (c.root / "target" / "devenv")
+    data = pipeline_status(name, workdir=workdir)
+    return ok_envelope(
+        "pipeline status",
+        data,
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+
+
 # name -> (envelope command, handler)
 COMMANDS: dict[str, tuple[str, Callable[[_Ctx], dict]]] = {
     "hosts.list": ("hosts list", _hosts_list),
@@ -357,6 +404,8 @@ COMMANDS: dict[str, tuple[str, Callable[[_Ctx], dict]]] = {
     "manage.status": ("manage status", _manage_status),
     "manage.destroy": ("manage destroy", _manage_destroy),
     "provision.host": ("provision host", _provision_host),
+    "pipeline.run": ("pipeline run", _pipeline_run),
+    "pipeline.status": ("pipeline status", _pipeline_status),
 }
 
 

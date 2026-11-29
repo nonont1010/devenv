@@ -1,5 +1,8 @@
 """libvirt driver: facade over the sibling ``lin-devvm`` / ``win-devvm`` CLIs.
 
+Local imperative convenience (beta). For durable VM infra defined as Stack
+YAML, prefer iacforge via the ``iacforge`` orchestrator driver (ADR 0001).
+
 It does not reimplement a hypervisor. State lives under
 ``<workdir>/libvirt/<target_id>/`` (``state.json`` marker + ``events.log``); the VM
 itself is provisioned by the external scripts through an injectable ``Runner``.

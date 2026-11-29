@@ -107,7 +107,8 @@ Snapshot at time of writing — orchestrators: `local_fs` stable; `docker kubern
 | Live hypervisor / VM / Kubernetes / Proxmox runs | Beta and scaffold drivers must not be described as production-ready |
 | Remote `hosts probe` | Docs state probes check the invoking machine's `PATH` only |
 | Live SSH provisioning in CI | `provision host` is "built, fake-tested"; run `--dry-run` first on your hosts |
-| Pipelines, artifact registry, `mgtls`, `tests/system/` | Documented as **Planned**, never as available |
+| Artifact registry, `mgtls`, `tests/system/` | Documented as **Planned**, never as available |
+| Pipeline runner | **Built** — unit + integration tests; verify **PASS** gate (TC-06) |
 | Security beyond the listed tests | Threat model in [purpose.md](purpose.md#threat-model) lists residual risk |
 
 ## Reproduce everything

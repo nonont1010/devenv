@@ -181,6 +181,15 @@ PY
 
 ![capacity placement](assets/examples/capacity-placement.svg)
 
+## Run a pipeline
+
+```bash
+$D pipeline run pipelines/devenv-self.yaml
+$D --json pipeline status devenv-self
+```
+
+`verify_script` stages pass only when the process exits 0 **and** stdout contains `^PASS`. Details: [pipelines](user/pipelines.md).
+
 ## Run the verification gate
 
 ```bash
@@ -197,4 +206,4 @@ Output is exactly one line, `PASS 30/30 12s` or `FAIL 1/30: unit:test_x -> targe
 
 ## Not available yet
 
-These appear in older design pages but are **not** CLI commands today: `devenv build`, `devenv test`, `devenv pipeline run`, `devenv registry`, `devenv manage logs|exec`, `devenv guests provision|ssh`. Do not script against them. Status: [Purpose → maturity](purpose.md#maturity-at-a-glance).
+These appear in older design pages but are **not** CLI commands today: `devenv build`, `devenv test`, `devenv registry`, `devenv manage logs|exec`, `devenv guests provision|ssh`. Do not script against them. Pipeline: [pipelines](user/pipelines.md). Status: [Purpose → maturity](purpose.md#maturity-at-a-glance).

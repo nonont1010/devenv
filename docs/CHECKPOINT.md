@@ -1,6 +1,6 @@
 ---
 status: IN PROGRESS — needs resume
-next: `scripts/verify.sh --tier smoke,unit,integration,contract,security` then Task 9 (pipeline runner)
+next: Task 10 artifact registry (`publish`/`pull`); then trust/mgtls (11), live system (12)
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
@@ -8,7 +8,7 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 **Docs suite:** Root [`README.md`](../README.md) landed as the documentation front door; operator/architecture content unchanged under `docs/`.
 
-**Status:** IN PROGRESS — needs resume
+**Status:** IN PROGRESS — needs resume (Tasks 0–9 + 1b/8b done)
 
 ## Done (with evidence)
 
@@ -18,9 +18,10 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 - Surfaces: `dispatch.py`, `surfaces/cli.py`, `surfaces/mcp_server.py`, `tests/contract/test_surface_parity.py` (TC-22).
 - Task 1b: provisioner surfaces wired; core in `src/devenv/provision/`; `tests/contract/test_provision_surface.py`.
 - UI surfaces (8b): `surfaces/tui.py`, `surfaces/http_api.py`, `web/`, `test_http_surface.py`.
-- `scripts/verify.sh --tier smoke,unit,integration,contract,security` → `PASS 25/25 3s` (2026-11-28, incl. TC-22).
+- Task 9: `src/devenv/pipeline/`, `pipelines/devenv-self.yaml`, ADR 0001 iacforge boundary.
+- `scripts/verify.sh --tier smoke,unit,integration,contract,security` → `PASS 35/35`.
 
 ## Next steps
 
-1. Re-run verify (command in frontmatter).
-2. Resume at **Task 9** (pipeline runner) per `spec/01-software-dev-environment/tasks.md`.
+1. **Task 10** artifact registry (`publish`/`pull`).
+2. Then trust/mgtls (11), live system matrix (12).

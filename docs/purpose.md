@@ -44,7 +44,7 @@ Be direct about scope — this prevents the most common misreading.
 - **Not a replacement for Ansible or Terraform.** It does not converge arbitrary fleet state, manage inventories of services, or own cloud accounts. `provision host` installs a small dev-toolchain set, nothing more.
 - **Not iacforge.** `iacforge` describes *declarative stacks*; `devenv` can name `iacforge` as an orchestrator (**beta** driver, passthrough to its CLI) but does not re-implement it. If you want declarative infrastructure, use the substrate; if you want one place to ask "what can run where," use `devenv`.
 - **Not a hypervisor or VM manager.** VM drivers shell out to sibling tools (`lin-devvm`, `win-devvm`, `parallels`, `tart`, …) through an injectable runner.
-- **Not a CI system.** There is no `devenv build`, `devenv test`, or `devenv pipeline` command today (see [Planned](#maturity-at-a-glance)).
+- **Not a full CI system.** `devenv pipeline run` can gate stages on `scripts/verify.sh` **PASS**, but there is no general `build`/`test` product or artifact registry yet (see [maturity](#maturity-at-a-glance)).
 - **Not a multi-user service.** HTTP/MCP are local-only, unauthenticated by default (optional token gate for MCP).
 
 ## Core tenets
@@ -73,7 +73,8 @@ Be direct about scope — this prevents the most common misreading.
 | Capacity scheduler (`place()`) | **Built, library-only** | No CLI/MCP command yet |
 | CLI / MCP / HTTP parity | **Built** | Contract-tested for 7 read-only cases (see [EVIDENCE](EVIDENCE.md)) |
 | TUI, web UI | **Built (basic)** | TUI has unit smoke tests only; web is a thin client |
-| Pipelines as stages (`pipeline run`), `build`, `test` | **Planned** | Schemas exist; no runner |
+| Pipeline runner (`pipeline run|status`) | **Built** | Verify-gated stages; see [pipelines](user/pipelines.md) |
+| `build`, `test` as standalone commands | **Planned** | |
 | Artifact registry | **Planned** | |
 | `mgtls` trust integration | **Planned** | Only a tooling-root env var is reserved |
 | Live system matrix (`--tier system`) | **Planned** | `verify.sh` knows the tier name; no `tests/system/` yet |

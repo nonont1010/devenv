@@ -34,6 +34,7 @@ Rejected for source-of-truth. GitHub + existing `gha-vm-runners`/`local-ci` + op
 | D10 | Committed config uses `host_type`s; concrete hosts in gitignored `devenv.local.yaml` | Public GitHub without leaking lab DNS |
 | D11 | Capacity profiles + task_profile scheduler; AWS/Azure/GCP SKU equivalents in catalog | Map compile vs lint to right size; cloud burst later |
 | D12 | Parallel subagent execution for Tasks 0–5 with model routing | Docs=neon-high; scaffold=composer-fast; core/orch=sonnet-high |
+| D13 | Declarative VM/container lifecycle lives in **iacforge**; devenv passthrough only—no second plan/apply engine | [ADR 0001](adr/0001-iacforge-boundary.md); docker/libvirt drivers stay local imperative beta |
 
 ## Mapping Gemini draft → this plan
 

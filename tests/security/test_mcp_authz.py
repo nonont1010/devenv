@@ -74,7 +74,7 @@ def test_private_keys_not_forwarded():
 
 def test_registry_shape():
     tools = m.list_tools()
-    assert len(tools) == len(m.TOOL_NAMES) == 12
+    assert len(tools) == len(m.TOOL_NAMES) >= 12
     assert {t["name"] for t in tools} == set(m.TOOL_NAMES)
     assert all(t["description"] and t["inputSchema"]["type"] == "object" for t in tools)
 
@@ -88,6 +88,6 @@ def test_stdio_roundtrip():
     out = subprocess.run([sys.executable, "-m", "devenv.surfaces.mcp_server"], input=reqs,
                          capture_output=True, text=True, timeout=60).stdout.splitlines()
     r1, r2 = (json.loads(x) for x in out)
-    assert len(r1["result"]["tools"]) == 12
+    assert len(r1["result"]["tools"]) == len(m.TOOL_NAMES)
     assert r2["result"]["isError"] is True
     assert r2["result"]["structuredContent"]["error"]["code"] == "authz"

@@ -1,5 +1,9 @@
 """docker driver: runs an OCI image as one container via the docker CLI.
 
+Local imperative convenience (beta). For durable, reproducible container
+infra, prefer an iacforge Stack and the ``iacforge`` orchestrator driver
+(ADR 0001 in ``spec/01-software-dev-environment/adr/``).
+
 All CLI access goes through an injectable ``Runner``. ``dry_run`` never touches
 the runner (works with no docker installed / no daemon).
 """

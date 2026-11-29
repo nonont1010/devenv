@@ -30,9 +30,17 @@ PASS 25/25 3s
 - Schemas loaded from `spec/.../contracts` via path / `DEVENV_CONTRACTS_DIR`.
 - Contract doctor probes a platform from `driver.platforms` (not hard-coded linux).
 
+## Task 9 — Pipeline runner
+
+- `src/devenv/pipeline/` — load PipelineSpec, run stages, persist state under `target/devenv/pipelines/<name>/`.
+- `verify_script` / `verify:` stages require `scripts/verify.sh` **PASS** line (TC-06; skipped ≠ passed).
+- Surfaces: `devenv pipeline run|status`, MCP `devenv_pipeline_run|status`, dispatch `pipeline.run|status`.
+- Example: `pipelines/devenv-self.yaml`.
+- Boundary: [ADR 0001 — iacforge](adr/0001-iacforge-boundary.md).
+
 ## Not yet built
 
-Tasks 9–14 (pipelines, registry, trust, live system matrix).
+Tasks 10–14 (artifact registry, trust/mgtls, live system matrix, bootstrap checklist polish).
 
 ## Task 1b — Host stack provisioner
 

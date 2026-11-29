@@ -49,7 +49,8 @@ A task-by-task manual for operating `devenv`, the facade lab control plane. Ever
 | `provision host` | Built, Linux only |
 | Capacity `place()` | Built as a Python API; no CLI command |
 | 10 orchestrators / 7 guests | 1 + 3 stable; most others beta; `proxmox`, `openbsd_qemu`, `linux_proxmox` scaffold |
-| `build`, `test`, `pipeline`, registry, `mgtls`, live system matrix | **Planned — not available** |
+| `pipeline run|status` | **Built** — verify-gated stages ([pipelines](../user/pipelines.md)) |
+| `build`, `test`, registry, `mgtls`, live system matrix | **Planned — not available** |
 
 Full table: [Purpose → maturity](../purpose.md#maturity-at-a-glance).
 

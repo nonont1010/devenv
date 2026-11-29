@@ -2,7 +2,7 @@
 
 **devenv** routes build, test, deploy, manage, and host provisioning across abstract `host_types` by coordinating substrate tools (`cvm`, `iacforge`, `*-devvm`, …) instead of reimplementing them.
 
-**Maturity (v0.1.0):** control plane, host registry, uniform surfaces, capacity catalog, and host-stack provisioner ship today. **Pipeline runner and artifact registry are planned, not shipped.**
+**Maturity (v0.1.0):** control plane, host registry, uniform surfaces, capacity catalog, host-stack provisioner, and **pipeline runner** (verify-gated stages) ship today. **Artifact registry and mgtls trust are planned, not shipped.** See [ADR 0001](spec/01-software-dev-environment/adr/0001-iacforge-boundary.md) for the iacforge boundary.
 
 `v0.1.0` · public · [github.com/nonont1010/devenv](https://github.com/nonont1010/devenv) · [GitHub Pages](https://nonont1010.github.io/devenv/)
 

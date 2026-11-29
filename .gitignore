@@ -23,7 +23,7 @@ hosts.local/
 
 # Runtime / verify
 .devenv/
-target/verify/
+target/
 __pycache__/
 *.py[cod]
 .pytest_cache/
