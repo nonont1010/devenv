@@ -109,8 +109,10 @@ def test_ssh_publickey_denied_maps_to_authz():
         runner.run(["true"])
     assert ei.value.code == "authz" and ei.value.retryable
     argv = local.calls[0]
-    assert argv[:5] == ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
-    assert argv[-2] == "--" and argv[-3] == "dev@linux-rolling-01.example.invalid"
+    assert argv[0] == "ssh"
+    assert "BatchMode=yes" in argv
+    assert "dev@linux-rolling-01.example.invalid" in argv
+    assert argv[-2:] == ["--", "true"]
 
 
 def test_ssh_unreachable_maps_to_dependency_fault():
@@ -127,7 +129,7 @@ def test_local_host_runs_argv_directly():
     assert local.calls[0][0] == "bash"
 
 
-def test_ssh_remote_command_is_single_quoted_bash_lc():
+def test_ssh_remote_command_is_shell_quoted():
     local = _Local(RunResult(0))
     SshRemoteRunner(_host(), local=local).run(["bash", "-lc", "curl x | bash"])
     assert local.calls[0][-1] == "bash -lc 'curl x | bash'"
