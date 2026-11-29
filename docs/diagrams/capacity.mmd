@@ -1,0 +1,7 @@
+flowchart LR
+    TP["task_profile<br/>lint_smoke unit_fast integration<br/>system_e2e compile_rust_large<br/>compile_release_matrix<br/>kernel_isolated ml_gpu<br/>control_plane_svc"] --> RC["resolve_capacity()"]
+    RC --> CID["capacity id<br/>nano micro small medium<br/>large xlarge gpu_small gpu_large"]
+    CID --> PL["place()<br/>smallest-fit host<br/>with free RAM + vCPU"]
+    INV["host inventory<br/>ram_gib, cpu_threads,<br/>capacity_pool, capabilities"] --> PL
+    PL --> H["chosen host + orchestrator"]
+    CID -.cloud_skus().-> SKU["cloud SKU hints<br/>aws / azure / gcp"]

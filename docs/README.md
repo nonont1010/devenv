@@ -1,62 +1,113 @@
 # `devenv` Documentation
 
-`devenv` is a facade control plane that unifies **build, test, deploy, and day-2 management** across heterogeneous local lab host types, containers, VMs, and Kubernetes without reimplementing underlying infrastructure tools (`cvm`, `iacforge`, `lin-devvm`, `win-devvm`, `gha-vm-runners`, `build-tooling`, `mgtls`, and GMAC).
+[← Back to Project README](../README.md) · [GitHub Pages](https://nonont1010.github.io/devenv/) · [Source](https://github.com/nonont1010/devenv)
 
-```mermaid
-flowchart LR
-    subgraph Guides["Documentation Map"]
-        direction TB
-        ARCH["Architecture Docs<br/>docs/architecture/"]
-        USER["Operator Guides<br/>docs/user/"]
-        SPEC["Contracts & Schemas<br/>spec/01-software-dev-environment/"]
-    end
+`devenv` is a **facade lab control plane**: placement (host types, targets, capacity) plus uniform surfaces (CLI, MCP, HTTP, TUI, web) over substrate tools such as `cvm`, `iacforge`, `lin-devvm` and `win-devvm`. It is not a replacement for Ansible/Terraform and it does not re-implement its substrate. Read [Purpose](purpose.md) first for the honest scope and a maturity table.
 
-    subgraph Readers["Start Here By Role"]
-        ENG["Platform / Core Engineer"] --> ARCH
-        OPS["Lab Operator / Developer"] --> USER
-        PLG["Plugin Author"] --> SPEC
-    end
+![devenv architecture overview](assets/examples/architecture-overview.svg)
 
-    ARCH <--> SPEC
-    USER --> ARCH
-```
+## Table of Contents
 
-## Architecture Documentation (`docs/architecture/`)
+- [Reading order](#reading-order)
+- [Start here by goal](#start-here-by-goal)
+- [Documentation map](#documentation-map)
+- [Maturity legend](#maturity-legend)
+- [Contracts and reference specs](#contracts-and-reference-specs)
+- [Core invariants](#core-invariants)
+- [Documentation status notes](#documentation-status-notes)
+
+## Reading order
+
+1. [Purpose](purpose.md) — problem, what it is / is not, maturity, threat model
+2. [Architecture](architecture.md) — layers, request lifecycle, as-built vs planned
+3. [Running](running.md) — install, config, CLI/MCP/HTTP/TUI, env vars, exit codes
+4. [How-to recipes](how-to.md) — copy-pasteable, verified commands
+5. [User manual](usermanual/README.md) — seven chapters, task by task
+6. [Testing](TESTING.md) and [Evidence](EVIDENCE.md) — how claims are verified
+
+## Start here by goal
+
+| I want to… | Go to |
+|---|---|
+| Decide whether `devenv` fits | [Purpose](purpose.md) |
+| Install and see output in five minutes | [Manual ch. 1](usermanual/01-getting-started.md) |
+| Describe my machines without leaking them | [Manual ch. 2](usermanual/02-configuration-and-secrets.md) |
+| Understand host types, targets, capacity | [Manual ch. 3](usermanual/03-hosts-targets-capacity.md) |
+| Deploy and tear down | [Manual ch. 4](usermanual/04-deploy-and-manage.md) |
+| Install a toolchain on a Linux box | [Manual ch. 5](usermanual/05-provisioning.md) |
+| Call it from an agent, script, or browser | [Manual ch. 6](usermanual/06-surfaces-cli-mcp-tui-web.md) |
+| Fix an error | [Manual ch. 7](usermanual/07-troubleshooting-and-faq.md) |
+| Contribute or add a driver | [Architecture](architecture.md), [Testing](TESTING.md), [contracts](../spec/01-software-dev-environment/contracts/README.md) |
+
+## Documentation map
+
+| Page | Contents |
+|---|---|
+| [`purpose.md`](purpose.md) | Problem, scope, tenets, maturity table, threat model |
+| [`architecture.md`](architecture.md) | Hub summary of layers, drivers, surfaces; links to the deep dives |
+| [`running.md`](running.md) | Install, config, CLI reference, MCP/HTTP/TUI, env vars, exit codes |
+| [`how-to.md`](how-to.md) | Recipes with real commands and expected output |
+| [`TESTING.md`](TESTING.md) | `scripts/verify.sh` tiers and contract suites |
+| [`EVIDENCE.md`](EVIDENCE.md) | PASS line, parity tests, claim → evidence map |
+| [`usermanual/`](usermanual/README.md) | Chapters 1–7 |
+
+### Architecture deep dives (`architecture/`)
 
 | Document | Contents |
 |---|---|
-| [System Overview](architecture/overview.md) | System context, core responsibilities, end-to-end data flow, design invariants, and substrate tool delegation |
-| [Components](architecture/components.md) | Deep dive into control plane surfaces, `host_types`, `OrchestratorDriver`, `GuestOSDriver`, capacity scheduler, secret injection, and verify gates |
-| [C4 & System Diagrams](architecture/diagrams.md) | C4-style Context, Container, and Component Mermaid diagrams, lab topology, and entity-relationship model |
-| [Sequence Flows](architecture/sequences.md) | End-to-end Mermaid sequence diagrams for build, test, deploy, manage, secret injection, and capacity placement |
+| [System Overview](architecture/overview.md) | System context, responsibilities, data flow, design invariants, substrate delegation |
+| [Components](architecture/components.md) | Surfaces, `host_types`, `OrchestratorDriver`, `GuestOSDriver`, capacity scheduler, secret injection, verify gates |
+| [C4 & System Diagrams](architecture/diagrams.md) | C4 Context/Container/Component Mermaid diagrams, lab topology, entity-relationship model |
+| [Sequence Flows](architecture/sequences.md) | Mermaid sequences for build, test, deploy, manage, secrets, capacity placement |
 
-## Operator & User Guides (`docs/user/`)
+### Operator guides (`user/`)
 
 | Document | Contents |
 |---|---|
-| [Quickstart](user/quickstart.md) | Operator onboarding path using abstract `host_types`, local overlay setup, host probing, and first build/test/deploy |
-| [Configuration & Secrets](user/configuration.md) | `config/devenv.yaml` vs. gitignored `config/devenv.local.yaml`, `.env.example`, `secret_refs`, and validation rules |
-| [Capacity & Scheduling](user/capacity-and-scheduling.md) | `task_profile` → `CapacityProfile` → local pool sizing and AWS/Azure/GCP SKU equivalents |
-| [Targets, Deploy & Manage](user/targets-and-deploy.md) | Seed target matrix, orchestrators, guest OS drivers, idempotent deploy/destroy, day-2 ops, and plugin extension |
+| [Quickstart](user/quickstart.md) | Operator onboarding with abstract `host_types` |
+| [Configuration & Secrets](user/configuration.md) | `devenv.yaml` vs gitignored `devenv.local.yaml`, `secret_refs`, validation |
+| [Capacity & Scheduling](user/capacity-and-scheduling.md) | `task_profile` → capacity class → placement; cloud SKU guidance |
+| [Targets, Deploy & Manage](user/targets-and-deploy.md) | Seed target matrix, orchestrators, guests, deploy/destroy |
+| [Provisioning](user/provisioning.md) | `provision host` stack and SSH reach |
 
-## Contracts & Reference Specifications
+### Project notes
 
-Authoritative JSON Schemas and plugin contracts live under [`spec/01-software-dev-environment/`](../spec/01-software-dev-environment/README.md):
+[`HANDOFF.md`](HANDOFF.md) and [`CHECKPOINT.md`](CHECKPOINT.md) are working notes for contributors.
+
+## Maturity legend
+
+Used consistently across these docs:
+
+| Label | Meaning |
+|---|---|
+| **Built** | Implemented and covered by offline tests |
+| **Stable / Beta / Scaffold** | Driver maturity as reported by `devenv orchestrators list --json` / `guests list --json` |
+| **Planned** | Designed (schemas/specs may exist) but not implemented: `build`, `test`, `pipeline`, artifact registry, `mgtls` trust, live system matrix |
+
+## Contracts and reference specs
+
+Authoritative JSON Schemas and plugin contracts live in [`spec/01-software-dev-environment/`](../spec/01-software-dev-environment/README.md):
 
 | Area | Reference |
 |---|---|
-| Implementation plan | [`spec/01-software-dev-environment/plan.md`](../spec/01-software-dev-environment/plan.md) |
-| Contracts index | [`spec/01-software-dev-environment/contracts/README.md`](../spec/01-software-dev-environment/contracts/README.md) |
-| Secrets contract | [`spec/01-software-dev-environment/contracts/secrets.md`](../spec/01-software-dev-environment/contracts/secrets.md) |
-| Capacity contract & schema | [`contracts/capacity.md`](../spec/01-software-dev-environment/contracts/capacity.md) · [`capacity.schema.json`](../spec/01-software-dev-environment/contracts/capacity.schema.json) |
-| Orchestrator & Guest contracts | [`contracts/orchestrator.md`](../spec/01-software-dev-environment/contracts/orchestrator.md) · [`contracts/guest-os.md`](../spec/01-software-dev-environment/contracts/guest-os.md) |
-| Uniform surfaces & envelope | [`contracts/surfaces.md`](../spec/01-software-dev-environment/contracts/surfaces.md) · [`envelope.schema.json`](../spec/01-software-dev-environment/contracts/envelope.schema.json) |
-| Host, Target, Artifact, Pipeline schemas | [`host.schema.json`](../spec/01-software-dev-environment/contracts/host.schema.json) · [`target.schema.json`](../spec/01-software-dev-environment/contracts/target.schema.json) · [`artifact.schema.json`](../spec/01-software-dev-environment/contracts/artifact.schema.json) · [`pipeline.schema.json`](../spec/01-software-dev-environment/contracts/pipeline.schema.json) |
-| Spec diagrams | [`diagrams/topology.txt`](../spec/01-software-dev-environment/diagrams/topology.txt) · [`diagrams/architecture.md`](../spec/01-software-dev-environment/diagrams/architecture.md) |
+| Implementation plan | [`plan.md`](../spec/01-software-dev-environment/plan.md) |
+| As-built ledger | [`as-built.md`](../spec/01-software-dev-environment/as-built.md) |
+| Contracts index | [`contracts/README.md`](../spec/01-software-dev-environment/contracts/README.md) |
+| Secrets | [`contracts/secrets.md`](../spec/01-software-dev-environment/contracts/secrets.md) |
+| Capacity | [`contracts/capacity.md`](../spec/01-software-dev-environment/contracts/capacity.md) · [`capacity.schema.json`](../spec/01-software-dev-environment/contracts/capacity.schema.json) |
+| Orchestrator & guest | [`orchestrator.md`](../spec/01-software-dev-environment/contracts/orchestrator.md) · [`guest-os.md`](../spec/01-software-dev-environment/contracts/guest-os.md) |
+| Provisioner | [`provisioner.md`](../spec/01-software-dev-environment/contracts/provisioner.md) |
+| Surfaces & envelope | [`surfaces.md`](../spec/01-software-dev-environment/contracts/surfaces.md) · [`envelope.schema.json`](../spec/01-software-dev-environment/contracts/envelope.schema.json) |
+| Host / target / artifact / pipeline schemas | [`host`](../spec/01-software-dev-environment/contracts/host.schema.json) · [`target`](../spec/01-software-dev-environment/contracts/target.schema.json) · [`artifact`](../spec/01-software-dev-environment/contracts/artifact.schema.json) · [`pipeline`](../spec/01-software-dev-environment/contracts/pipeline.schema.json) |
+| Topology diagram | [`diagrams/topology.txt`](../spec/01-software-dev-environment/diagrams/topology.txt) |
 
-## Core Invariants
+## Core invariants
 
-1. **Public-safe repository:** Committed config (`config/devenv.yaml`) and docs reference abstract `host_types` only. Concrete machine inventory, SSH targets, and local paths belong exclusively in gitignored `config/devenv.local.yaml`.
-2. **Environment-only secrets:** Committed files store environment variable *names* (`secret_refs`), never literal tokens, passwords, or private keys.
-3. **Facade over substrate:** `devenv` coordinates mature sibling tools (`cvm`, `iacforge`, `lin-devvm`, `win-devvm`, `gha-vm-runners`, `build-tooling`, `mgtls`) through strict plugin contracts rather than forking or reimplementing them.
-4. **Uniform surfaces:** Every v1 core command returns the same `DevenvCommandEnvelope` across CLI (`--json`) and MCP tools.
+1. **Public-safe repository:** committed config and docs use abstract `host_types` and fictional fixture ids; concrete inventory lives only in gitignored `config/devenv.local.yaml`.
+2. **Environment-only secrets:** config stores env-var *names* (`secret_refs`), never values.
+3. **Facade over substrate:** delegate to sibling tools through driver contracts.
+4. **Uniform surfaces:** every dispatch command returns the same `DevenvCommandEnvelope` on CLI (`--json`), MCP, and HTTP.
+
+## Documentation status notes
+
+The pages under `architecture/` and `user/` were written against the full design and still mention commands that are **not in the CLI yet** (`build`, `test`, `pipeline`, `registry`, `manage logs|exec`). Each such page carries a status note; when anything disagrees with [Purpose → maturity](purpose.md#maturity-at-a-glance), the `devenv --help` output, or the [user manual](usermanual/README.md), the latter win.

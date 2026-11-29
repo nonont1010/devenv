@@ -1,5 +1,7 @@
 # Operator Quickstart
 
+> **Status note:** This page describes the target workflow. Built today: `hosts`, `targets`, `orchestrators`, `guests`, `doctor`, `deploy` and `manage status|destroy` (`local_fs` only), and `provision host`. `devenv build`, `devenv test`, `devenv pipeline`, and `manage logs|exec` are **planned, not in the CLI**. For verified commands see the [user manual](../usermanual/README.md) and [How-to](../how-to.md); [Purpose → maturity](../purpose.md#maturity-at-a-glance) is authoritative.
+
 This guide walks through bringing up `devenv` on a local lab using abstract **`host_types`**. Concrete hostnames, SSH aliases, and checkout paths live only in your local gitignored `config/devenv.local.yaml`.
 
 ```mermaid
@@ -7,8 +9,8 @@ flowchart LR
     S1["1. Map host_types<br/>config/devenv.local.yaml"] --> S2["2. Export env vars<br/>.env or shell"]
     S2 --> S3["3. Verify SSH & probe<br/>devenv hosts probe --all"]
     S3 --> S4["4. Run doctor<br/>devenv doctor"]
-    S4 --> S5["5. Build, Test & Deploy<br/>devenv build / test / deploy"]
-    S5 --> S6["6. Day-2 Manage<br/>devenv manage status / logs / destroy"]
+    S4 --> S5["5. Deploy<br/>devenv deploy (local_fs)"]
+    S5 --> S6["6. Day-2 Manage<br/>devenv manage status / destroy"]
 ```
 
 ---
@@ -137,7 +139,7 @@ Then inspect and probe your inventory through `devenv`:
 # List merged host inventory
 devenv hosts list
 
-# Probe toolchains, hypervisors, and container engines across all configured hosts
+# Check expected tools on PATH for every host (remote probing is not performed)
 devenv hosts probe --all
 
 # Run aggregate readiness checks (reports typed missing_tool entries if anything is absent)
@@ -152,7 +154,7 @@ devenv doctor --json
 
 ---
 
-## 5. Run Your First Build, Test, and Deploy
+## 5. Run Your First Deploy
 
 ### Inspect Available Targets
 
@@ -161,45 +163,36 @@ devenv targets list
 devenv targets show linux.amd64.docker
 ```
 
-### Build and Verify a Workload
-
-```bash
-# Build for a container target (scheduled automatically to linux_x86_vm_farm)
-devenv build --repo example-org/service --target linux.amd64.docker
-
-# Run a repository's verify.sh gate
-devenv test --repo example-org/service --verify 'scripts/verify.sh --quick'
-```
-
 ### Deploy and Manage (Dry-Run First)
 
+Only the `local_fs` orchestrator is dispatchable today. (`devenv build` and `devenv test` are planned and not in the CLI.)
+
 ```bash
-# Preview deployment without mutating target state
-devenv deploy --target linux.amd64.docker --artifact oci://registry.example.invalid/service:1.0.0 --dry-run
+echo hello > /tmp/devenv-demo.txt
 
-# Deploy to local filesystem or container target
-devenv deploy --target local.fs --artifact file:///path/to/dist
+# Preview without writing anything
+devenv deploy --target local.fs --artifact /tmp/devenv-demo.txt --dry-run
 
-# Inspect status, stream logs, exec a command, and tear down idempotently
-devenv manage status  --handle <handle-id>
-devenv manage logs    --handle <handle-id> --tail 100
-devenv manage exec    --handle <handle-id> -- uname -a
-devenv manage destroy --handle <handle-id>
+# Deploy, keep the handle, inspect, and tear down idempotently
+devenv --json deploy --target local.fs --artifact /tmp/devenv-demo.txt --workdir /tmp/devenv-work > /tmp/deploy.json
+H=$(jq -c .data.handle /tmp/deploy.json)
+devenv manage status  --handle-json "$H"
+devenv manage destroy --handle-json "$H"
 ```
 
-### Run a Multi-Stage Pipeline
+### Provision a Linux Host Toolchain
 
 ```bash
-devenv pipeline run pipelines/example.yaml --json
+devenv provision host --host linux-rolling-01 --dry-run
 ```
 
 ---
 
 ## 6. Using `devenv` From AI Agents (MCP)
 
-Every v1 CLI command has a 1:1 MCP tool counterpart (`devenv_hosts_list`, `devenv_targets_list`, `devenv_build`, `devenv_test`, `devenv_deploy`, `devenv_manage_status`, `devenv_doctor`, etc.) returning the exact same `DevenvCommandEnvelope` payload and exit code.
+Every dispatch command has a 1:1 MCP tool counterpart (`devenv_hosts_list`, `devenv_targets_list`, `devenv_deploy`, `devenv_manage_status`, `devenv_doctor`, `devenv_provision_host`, etc. — 12 tools) returning the exact same `DevenvCommandEnvelope` payload and exit code.
 
-- Credentials are inherited from the process environment or vault broker — never passed as literal `--token` arguments.
+- Credentials are inherited from the process environment — never passed as literal `--token` arguments (literals are rejected with `authz`).
 - Interactive desktop-only operations (such as launching a local Parallels GUI viewer on an `apple_silicon_workstation`) remain CLI-only.
 
 ---
@@ -212,7 +205,7 @@ Interactive control plane in the terminal (Textual). Same `dispatch(Command) -> 
 devenv-tui
 ```
 
-Use the built-in command palette to run core verbs (`hosts list`, `doctor`, etc.). Parity is contract-tested for CLI/MCP/HTTP; TUI relies on unit smoke tests because of interactive I/O.
+Browse hosts, targets, orchestrators/guests, and doctor results in tables. Parity is contract-tested for CLI/MCP/HTTP; TUI relies on unit smoke tests because of interactive I/O.
 
 ---
 
@@ -222,7 +215,7 @@ Serve the envelope API and static Web UI on loopback only:
 
 ```bash
 devenv-serve
-# default: http://127.0.0.1:8765 (API /api/v1/*; static UI from web/)
+# default: http://127.0.0.1:8787 (API /api/*; static UI from web/dist if built)
 ```
 
 The Web stack is Vite/React/TypeScript with shadcn/ui chrome and lumagrid for topology/visualization views. Do not expose `devenv-serve` beyond the local machine without an explicit reverse-proxy and auth layer.
@@ -240,8 +233,7 @@ scripts/verify.sh --quick
 # Full offline verification tiers
 scripts/verify.sh --tier smoke,unit,integration,contract,security
 
-# Opt-in live lab system matrix (requires config/devenv.local.yaml and local hypervisors)
-scripts/verify.sh --tier system
+# Live lab system matrix: planned (no tests/system/ tier yet)
 ```
 
 ## Next Steps

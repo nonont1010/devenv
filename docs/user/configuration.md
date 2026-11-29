@@ -1,5 +1,7 @@
 # Configuration & Secrets
 
+> **Status note:** Parts of this page describe planned features (`build`, `test`, `pipeline`, registry, `manage logs|exec`, keychain/vault). See [Purpose → maturity](../purpose.md#maturity-at-a-glance) and the [user manual](../usermanual/README.md) for what is built.
+
 `devenv` separates **portable, public-safe architecture definitions** from **private lab bindings and runtime credentials**. This ensures the repository can be hosted publicly on GitHub without leaking machine names, network addresses, or secrets.
 
 ---

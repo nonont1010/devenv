@@ -1,5 +1,7 @@
 # Targets, Deploy & Day-2 Management
 
+> **Status note:** Parts of this page describe planned features (`build`, `test`, `pipeline`, registry, `manage logs|exec`, keychain/vault). See [Purpose → maturity](../purpose.md#maturity-at-a-glance) and the [user manual](../usermanual/README.md) for what is built.
+
 `devenv` ships software across filesystems, containers, Linux/Windows/macOS/BSD virtual machines, and Kubernetes using a single target catalog and uniform `deploy` / `manage` commands.
 
 ```mermaid

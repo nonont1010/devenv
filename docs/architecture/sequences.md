@@ -1,5 +1,7 @@
 # Architecture Sequence Flows
 
+> **Status note:** This page documents the full design. Not yet built: `build`, `test`, `pipeline`, `registry`, `manage logs|exec`, guest `ssh/provision` commands, keychain/vault secret resolution, `mgtls` trust, and the live system tier. `deploy`/`manage` dispatch only to `local_fs`. See [Architecture → as-built vs planned](../architecture.md#as-built-vs-planned).
+
 This document traces the six primary runtime workflows in `devenv`: **build**, **test**, **deploy**, **manage**, **secret injection**, and **capacity placement**.
 
 ---

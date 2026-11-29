@@ -6,6 +6,8 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 # Handoff — devenv control plane — 2026-11-28
 
+**Docs suite:** Root [`README.md`](../README.md) is the public front door (hero, showcase gallery, quick start, surfaces, doc map, invariants); [`docs/README.md`](README.md) remains the navigational hub for architecture, operator guides, and spec links.
+
 **Status:** IN PROGRESS — needs resume (Tasks 0–8b + 1b done; linux-rolling-01 SSH trust blocks live provision; 9–14 open)
 
 ## Done (with evidence)

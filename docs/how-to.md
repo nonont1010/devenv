@@ -1,0 +1,200 @@
+# How-to recipes
+
+[← Back to Project README](../README.md) · [Docs hub](README.md) · [GitHub Pages](https://nonont1010.github.io/devenv/)
+
+Copy-pasteable recipes. Every command here exists in the Typer CLI and was run against the **fictional** fixture inventory `tests/fixtures/lab.local.yaml` (hosts `apple-ws-01`, `linux-farm-01`, `linux-rolling-01`, `proxmox-01`, all `.invalid`). Substitute your own `--local` file or omit it to use `config/devenv.local.yaml`.
+
+Run from the repo root. Prefix with `uv run` unless the virtualenv is active.
+
+## Table of Contents
+
+- [Set a shorthand](#set-a-shorthand)
+- [Discover the CLI](#discover-the-cli)
+- [List hosts and check tools](#list-hosts-and-check-tools)
+- [Inspect targets](#inspect-targets)
+- [List drivers and their maturity](#list-drivers-and-their-maturity)
+- [Deploy a file, check it, destroy it](#deploy-a-file-check-it-destroy-it)
+- [Provision a toolchain on a Linux host](#provision-a-toolchain-on-a-linux-host)
+- [Get machine-readable output](#get-machine-readable-output)
+- [Use devenv from an agent (MCP) or HTTP](#use-devenv-from-an-agent-mcp-or-http)
+- [Ask where a task would be placed](#ask-where-a-task-would-be-placed)
+- [Run the verification gate](#run-the-verification-gate)
+- [Not available yet](#not-available-yet)
+
+## Set a shorthand
+
+```bash
+D="uv run devenv --local tests/fixtures/lab.local.yaml"
+```
+
+## Discover the CLI
+
+```bash
+uv run devenv --help
+uv run devenv provision host --help
+```
+
+Expected: command list `doctor, deploy, hosts, targets, orchestrators, guests, manage, provision`.
+
+## List hosts and check tools
+
+```bash
+$D hosts list
+```
+```text
+apple-ws-01
+linux-farm-01
+linux-rolling-01
+proxmox-01
+```
+
+```bash
+$D doctor                      # all hosts
+$D hosts probe --host linux-farm-01
+$D hosts probe --all
+$D hosts doctor --host proxmox-01
+```
+```text
+doctor: degraded
+  apple-ws-01: missing_tools=VBoxManage,cvm,iacforge,prlctl,tart
+  linux-farm-01: missing_tools=cvm,iacforge
+  ...
+```
+
+Your output depends on what is installed on **the machine running `devenv`**: probes use `PATH` on the invoking host, and hosts whose `reach.ssh` is not `local` carry a warning saying so. `doctor: degraded` still exits `0`; test `data.ok` in `--json`.
+
+`--host` and `--all` are mutually exclusive and one is required (`hosts probe` exits `2` otherwise). Unknown id → `error [unknown_host]`, exit `3`.
+
+## Inspect targets
+
+```bash
+$D targets list
+$D targets show linux.amd64.docker
+$D --json targets show linux.amd64.docker
+```
+
+`targets show` returns `kind`, `os`, `arch`, `orchestrator`, `preferred_host_types`, and `default_task_profile`. Unknown id → exit `4`.
+
+## List drivers and their maturity
+
+```bash
+$D orchestrators list                       # names
+$D --json orchestrators list | jq -r '.data.orchestrators[] | "\(.name)\t\(.maturity)"'
+$D --json guests list         | jq -r '.data.guests[] | "\(.name)\t\(.maturity)"'
+```
+
+No `jq`? Use `python3 -c 'import sys,json; ...'` on the same JSON.
+
+## Deploy a file, check it, destroy it
+
+Only the `local_fs` orchestrator is reachable through `deploy` today (it copies the artifact into a jailed workdir).
+
+```bash
+echo hello > /tmp/devenv-demo.txt
+W=$(mktemp -d)
+
+# 1. Dry run: no files written
+$D deploy --target local.fs --artifact /tmp/devenv-demo.txt --dry-run --workdir "$W"
+
+# 2. Real deploy, capture the handle
+$D --json deploy --target local.fs --artifact /tmp/devenv-demo.txt --workdir "$W" > /tmp/deploy.json
+H=$(jq -c .data.handle /tmp/deploy.json)
+
+# 3. Status, then destroy (destroy is idempotent)
+$D manage status  --handle-json "$H"     # handle id=... phase=running healthy=True
+$D manage destroy --handle-json "$H"     # destroyed handle id=...
+$D manage destroy --handle-json "$H"     # same result, exit 0
+$D manage status  --handle-json "$H"     # phase=stopped healthy=False
+```
+
+Discrete handle flags work too: `--orchestrator --target-id --host-id --id --created-at` (all required together).
+
+Common errors:
+
+| Input | Result |
+|---|---|
+| `--orchestrator docker` | `error [dependency_fault]: orchestrator 'docker' is not yet supported via dispatch`, exit `8` |
+| non-file artifact (`oci://...`) without `--digest` | usage error, exit `2` |
+| `--target nope` | `unknown_target` is only raised by `targets show`; `deploy` records whatever id you pass for `local_fs` |
+
+## Provision a toolchain on a Linux host
+
+`provision host` installs (or plans) the default stack `rust, go, java, python`; optional components are `c, cpp, csharp, goose`.
+
+```bash
+$D provision host --host linux-farm-01 --dry-run
+$D provision host --host linux-farm-01 --stack rust,go --dry-run
+$D provision host --host linux-farm-01 --stack python --force      # re-run installer even if present
+$D --json provision host --host linux-farm-01 --dry-run | jq '.data.components'
+```
+
+Each component reports `ok`, `planned`, `skipped` (already installed), or `failed` — **a `failed` component does not change the exit code**, so inspect `data.components` in automation. `--dry-run` still runs read-only probes (distro detection, `which`) on the host but installs nothing.
+
+| Input | Result |
+|---|---|
+| macOS/other non-Linux host | `unsupported_platform`, exit `6` |
+| `--stack bogus` | `invalid_input` listing valid ids, exit `2` |
+| SSH key not authorized | `authz` "SSH publickey denied", exit `10` — see [manual ch. 5](usermanual/05-provisioning.md#ssh-trust) |
+
+## Get machine-readable output
+
+```bash
+$D --json hosts list
+$D hosts list --json              # global flags may follow the subcommand
+$D --json doctor | jq '.data.ok, .data.hosts[].missing_tools'
+```
+
+Every envelope has `ok`, `command`, `host`, `started_at`, `finished_at`, `exit_code`, `warnings`, and `data` or `error`.
+
+## Use devenv from an agent (MCP) or HTTP
+
+```bash
+# MCP: list tools over stdio
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | uv run python -m devenv.surfaces.mcp_server
+
+# HTTP (needs: uv sync --extra http)
+uv run devenv-serve --port 8799 --local tests/fixtures/lab.local.yaml &
+curl -s localhost:8799/api/health
+curl -s -X POST localhost:8799/api/command -H 'content-type: application/json' \
+     -d '{"name":"hosts.list","args":{}}'
+kill %1
+```
+
+See [running.md](running.md#mcp-server) for MCP client config and the auth gate.
+
+## Ask where a task would be placed
+
+Capacity placement is a Python API today (no CLI command):
+
+```bash
+uv run python - <<'PY'
+from pathlib import Path
+from devenv.core.config import load_config
+from devenv.core.hosts import build_hosts
+from devenv.core.capacity import place
+
+cfg = load_config(Path("."), local_path=Path("tests/fixtures/lab.local.yaml"))
+p = place("unit_fast", build_hosts(cfg).list(), cfg)
+print(p.capacity_id, p.host_id)      # micro linux-rolling-01
+PY
+```
+
+![capacity placement](assets/examples/capacity-placement.svg)
+
+## Run the verification gate
+
+```bash
+scripts/verify.sh --quick                      # smoke + unit
+scripts/verify.sh --tier smoke,unit,integration,contract,security
+scripts/verify.sh --list                       # stage<TAB>tier
+scripts/verify.sh --only unit:test_dispatch
+scripts/verify.sh --status                     # last one-line result
+```
+
+Output is exactly one line, `PASS 30/30 12s` or `FAIL 1/30: unit:test_x -> target/verify/<stage>/fail.txt`. Details: [TESTING](TESTING.md).
+
+![verify gate](assets/examples/verify-gate.svg)
+
+## Not available yet
+
+These appear in older design pages but are **not** CLI commands today: `devenv build`, `devenv test`, `devenv pipeline run`, `devenv registry`, `devenv manage logs|exec`, `devenv guests provision|ssh`. Do not script against them. Status: [Purpose → maturity](purpose.md#maturity-at-a-glance).

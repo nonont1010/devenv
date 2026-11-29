@@ -1,18 +1,61 @@
-# devenv
+![devenv — facade control plane for heterogeneous lab hosts](docs/assets/logo.svg)
 
-Facade control plane for build / test / deploy / manage across host types, containers, VMs, and Kubernetes — without reimplementing `cvm`, `iacforge`, or the `*-devvm` tools.
+**devenv** routes build, test, deploy, manage, and host provisioning across abstract `host_types` by coordinating substrate tools (`cvm`, `iacforge`, `*-devvm`, …) instead of reimplementing them.
 
-- **User + architecture docs:** [`docs/`](docs/README.md)
-- **Contracts & plan:** [`spec/01-software-dev-environment/`](spec/01-software-dev-environment/)
-- **Generic config (committed):** [`config/devenv.yaml`](config/devenv.yaml)
-- **Local inventory (gitignored):** `config/devenv.local.yaml`
+**Maturity (v0.1.0):** control plane, host registry, uniform surfaces, capacity catalog, and host-stack provisioner ship today. **Pipeline runner and artifact registry are planned, not shipped.**
+
+`v0.1.0` · public · [github.com/nonont1010/devenv](https://github.com/nonont1010/devenv) · [GitHub Pages](https://nonont1010.github.io/devenv/)
+
+## Visual showcase
+
+| | |
+|:---:|:---:|
+| ![Control plane to substrates](docs/assets/examples/architecture-overview.svg) | ![CLI MCP HTTP TUI share one envelope](docs/assets/examples/uniform-surfaces.svg) |
+| *Facade over substrates — [architecture](docs/architecture.md).* | *Uniform surfaces — [surfaces contract](spec/01-software-dev-environment/contracts/surfaces.md).* |
+| ![task_profile to capacity to host_types](docs/assets/examples/capacity-placement.svg) | ![verify.sh PASS FAIL gate](docs/assets/examples/verify-gate.svg) |
+| *Smallest-fit placement — [capacity](docs/user/capacity-and-scheduling.md).* | *One-line verify gate — [TESTING](docs/TESTING.md).* |
 
 ## Quick start
 
 ```bash
-cp .env.example .env    # values stay local
+cp .env.example .env          # names only; values stay local
 uv sync --extra dev
 scripts/verify.sh --quick
+
+uv run devenv --local tests/fixtures/lab.local.yaml hosts list
+uv run devenv --local tests/fixtures/lab.local.yaml provision host --host linux-farm-01 --dry-run
 ```
 
-Secrets are **environment-injected only** (see [`contracts/secrets.md`](spec/01-software-dev-environment/contracts/secrets.md)). Hostnames belong in `devenv.local.yaml`, never in public docs.
+Bind real machines in gitignored `config/devenv.local.yaml` to the committed `host_types` in [`config/devenv.yaml`](config/devenv.yaml).
+
+## Surfaces
+
+| Surface | Entry | Notes |
+|---|---|---|
+| **CLI** | `devenv …` | Typer; `--json` → `DevenvCommandEnvelope` |
+| **MCP** | `devenv_*` tools | Same verbs as CLI |
+| **TUI** | `devenv-tui` | Textual; smoke-tested |
+| **HTTP + Web** | `devenv-serve` | `127.0.0.1:8787`; API + `web/dist` |
+
+## Documentation
+
+| Read | Path |
+|---|---|
+| **Docs hub** | [`docs/README.md`](docs/README.md) |
+| **Purpose** | [`docs/purpose.md`](docs/purpose.md) |
+| **Architecture** | [`docs/architecture.md`](docs/architecture.md) · [`docs/architecture/`](docs/architecture/) |
+| **Running** | [`docs/running.md`](docs/running.md) |
+| **How-to** | [`docs/how-to.md`](docs/how-to.md) |
+| **User manual** | [`docs/usermanual/`](docs/usermanual/README.md) |
+| **Testing / Evidence** | [`docs/TESTING.md`](docs/TESTING.md) · [`docs/EVIDENCE.md`](docs/EVIDENCE.md) |
+| **Contracts** | [`spec/01-software-dev-environment/`](spec/01-software-dev-environment/) |
+| **Pages showcase** | [`docs/index.html`](docs/index.html) → [nonont1010.github.io/devenv](https://nonont1010.github.io/devenv/) |
+
+## devenv vs iacforge
+
+**iacforge** declares and reconciles infrastructure stacks. **devenv** places work on your lab, exposes agent-safe surfaces, and may call iacforge as one orchestrator — it does not replace plan/apply state.
+
+## Invariants
+
+1. **No secrets in git** — only env / `path_env` *names* ([`contracts/secrets.md`](spec/01-software-dev-environment/contracts/secrets.md)).
+2. **Abstract inventory in git** — committed config uses `host_types`; concrete hostnames stay in gitignored `config/devenv.local.yaml`.

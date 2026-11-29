@@ -6,6 +6,8 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 # Checkpoint — devenv — 2026-11-28
 
+**Docs suite:** Root [`README.md`](../README.md) landed as the documentation front door; operator/architecture content unchanged under `docs/`.
+
 **Status:** IN PROGRESS — needs resume
 
 ## Done (with evidence)

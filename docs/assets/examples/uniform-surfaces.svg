@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 380" width="1040" height="380">
+<defs>
+  <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#04070f" />
+    <stop offset="50%" stop-color="#081022" />
+    <stop offset="100%" stop-color="#040814" />
+  </linearGradient>
+  <radialGradient id="core-glow" cx="50%" cy="45%" r="55%">
+    <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.16" />
+    <stop offset="60%" stop-color="#0284c7" stop-opacity="0.05" />
+    <stop offset="100%" stop-color="#050811" stop-opacity="0" />
+  </radialGradient>
+  <pattern id="minor-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#38bdf8" stroke-width="0.5" stroke-opacity="0.08" />
+  </pattern>
+  <pattern id="major-grid" width="96" height="96" patternUnits="userSpaceOnUse">
+    <rect width="96" height="96" fill="url(#minor-grid)" />
+    <path d="M 96 0 L 0 0 0 96" fill="none" stroke="#00e5ff" stroke-width="0.9" stroke-opacity="0.18" />
+    <circle cx="0" cy="0" r="1.5" fill="#00e5ff" fill-opacity="0.35" />
+  </pattern>
+  <filter id="neon-glow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="3.5" result="blur" />
+    <feMerge>
+      <feMergeNode in="blur" />
+      <feMergeNode in="SourceGraphic" />
+    </feMerge>
+  </filter>
+</defs>
+<rect width="1040" height="380" fill="url(#bg-grad)"/>
+<rect width="1040" height="380" fill="url(#major-grid)"/>
+<rect width="1040" height="380" fill="url(#core-glow)"/>
+
+<rect x="420" y="40" width="360" height="90" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 420 52 L 420 40 L 432 40" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 768 40 L 780 40 L 780 52" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 420 118 L 420 130 L 432 130" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 768 130 L 780 130 L 780 118" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="436" y="64" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Core Dispatch Hub</text><text x="436" y="84" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">uniform build · test · deploy · manage</text>
+<line x1="500" y1="130" x2="500" y2="170" stroke="#38bdf8" stroke-width="2"/>
+<line x1="600" y1="130" x2="600" y2="170" stroke="#38bdf8" stroke-width="2"/>
+<line x1="700" y1="130" x2="700" y2="170" stroke="#38bdf8" stroke-width="2"/>
+<line x1="800" y1="130" x2="800" y2="170" stroke="#38bdf8" stroke-width="2"/>
+<rect x="80" y="180" width="200" height="120" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 80 192 L 80 180 L 92 180" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 268 180 L 280 180 L 280 192" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 80 288 L 80 300 L 92 300" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 268 300 L 280 300 L 280 288" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="96" y="204" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">CLI Adapter</text><text x="96" y="224" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">devenv hosts list</text>
+<text x="96" y="246" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">--json envelope</text>
+<rect x="300" y="180" width="200" height="120" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 300 192 L 300 180 L 312 180" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 488 180 L 500 180 L 500 192" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 300 288 L 300 300 L 312 300" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 488 300 L 500 300 L 500 288" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="316" y="204" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">MCP Adapter</text><text x="316" y="224" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">tools/resources</text>
+<text x="316" y="246" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">same schema</text>
+<rect x="520" y="180" width="200" height="120" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 520 192 L 520 180 L 532 180" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 708 180 L 720 180 L 720 192" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 520 288 L 520 300 L 532 300" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 708 300 L 720 300 L 720 288" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="536" y="204" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">HTTP Adapter</text><text x="536" y="224" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">/api/hosts</text>
+<text x="536" y="246" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">web UI parity</text>
+<rect x="740" y="180" width="200" height="120" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 740 192 L 740 180 L 752 180" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 928 180 L 940 180 L 940 192" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 740 288 L 740 300 L 752 300" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 928 300 L 940 300 L 940 288" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="756" y="204" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">TUI Adapter</text><text x="756" y="224" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">interactive flows</text>
+<text x="756" y="246" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">envelope preview</text>
+<line x1="180" y1="300" x2="540" y2="320" stroke="#00e5ff" stroke-width="2" stroke-opacity="0.5"/>
+<line x1="400" y1="300" x2="540" y2="320" stroke="#00e5ff" stroke-width="2" stroke-opacity="0.5"/>
+<line x1="620" y1="300" x2="540" y2="320" stroke="#00e5ff" stroke-width="2" stroke-opacity="0.5"/>
+<line x1="840" y1="300" x2="540" y2="320" stroke="#00e5ff" stroke-width="2" stroke-opacity="0.5"/>
+<rect x="340" y="300" width="400" height="50" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 340 312 L 340 300 L 352 300" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 728 300 L 740 300 L 740 312" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 340 338 L 340 350 L 352 350" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 728 350 L 740 350 L 740 338" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="356" y="324" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">DevenvCommandEnvelope</text><text x="356" y="344" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">"ok": true · data · meta · exit_code parity</text>
+
+</svg>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
+<defs>
+  <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#04070f" />
+    <stop offset="50%" stop-color="#081022" />
+    <stop offset="100%" stop-color="#040814" />
+  </linearGradient>
+  <radialGradient id="core-glow" cx="50%" cy="45%" r="55%">
+    <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.16" />
+    <stop offset="60%" stop-color="#0284c7" stop-opacity="0.05" />
+    <stop offset="100%" stop-color="#050811" stop-opacity="0" />
+  </radialGradient>
+  <pattern id="minor-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#38bdf8" stroke-width="0.5" stroke-opacity="0.08" />
+  </pattern>
+  <pattern id="major-grid" width="96" height="96" patternUnits="userSpaceOnUse">
+    <rect width="96" height="96" fill="url(#minor-grid)" />
+    <path d="M 96 0 L 0 0 0 96" fill="none" stroke="#00e5ff" stroke-width="0.9" stroke-opacity="0.18" />
+    <circle cx="0" cy="0" r="1.5" fill="#00e5ff" fill-opacity="0.35" />
+  </pattern>
+  <filter id="neon-glow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="3.5" result="blur" />
+    <feMerge>
+      <feMergeNode in="blur" />
+      <feMergeNode in="SourceGraphic" />
+    </feMerge>
+  </filter>
+</defs>
+<rect width="1200" height="360" fill="url(#bg-grad)"/>
+<rect width="1200" height="360" fill="url(#major-grid)"/>
+<rect width="1200" height="360" fill="url(#core-glow)"/>
+
+<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8"/></marker></defs>
+<rect x="40" y="50" width="220" height="100" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 40 62 L 40 50 L 52 50" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 248 50 L 260 50 L 260 62" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 40 138 L 40 150 L 52 150" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 248 150 L 260 150 L 260 138" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="56" y="74" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Control Plane</text><text x="56" y="94" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">devenv.core.dispatch</text>
+<text x="56" y="116" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">config merge · secrets env</text>
+<line x1="260" y1="100" x2="310" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="310" y="50" width="200" height="100" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 310 62 L 310 50 L 322 50" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 498 50 L 510 50 L 510 62" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 310 138 L 310 150 L 322 150" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 498 150 L 510 150 L 510 138" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="326" y="74" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Dispatch</text><text x="326" y="94" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">capacity placement</text>
+<text x="326" y="116" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">driver registry</text>
+<line x1="510" y1="100" x2="560" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+<g>
+  <rect x="560" y="30" width="180" height="70" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 560 42 L 560 30 L 572 30" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 728 30 L 740 30 L 740 42" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 560 88 L 560 100 L 572 100" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 728 100 L 740 100 L 740 88" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="576" y="54" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Hosts</text><text x="576" y="74" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">apple_silicon_workstation</text>
+<text x="576" y="96" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">linux_x86_vm_farm</text>
+<text x="576" y="118" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">...</text>
+  <rect x="560" y="120" width="180" height="70" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 560 132 L 560 120 L 572 120" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 728 120 L 740 120 L 740 132" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 560 178 L 560 190 L 572 190" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 728 190 L 740 190 L 740 178" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="576" y="144" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Orchestrators</text><text x="576" y="164" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">libvirt · k8s · docker</text>
+<text x="576" y="186" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">cvm · iacforge · tart</text>
+  <rect x="560" y="210" width="180" height="70" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 560 222 L 560 210 L 572 210" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 728 210 L 740 210 L 740 222" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 560 268 L 560 280 L 572 280" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 728 280 L 740 280 L 740 268" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="576" y="234" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Guests</text><text x="576" y="254" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">linux · windows · bsd</text>
+<text x="576" y="276" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">macos guest drivers</text>
+</g>
+<line x1="740" y1="100" x2="790" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="790" y="40" width="370" height="220" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 790 52 L 790 40 L 802 40" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 1148 40 L 1160 40 L 1160 52" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 790 248 L 790 260 L 802 260" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 1148 260 L 1160 260 L 1160 248" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="806" y="64" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Substrate Runners</text><text x="806" y="84" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">cvm · iacforge · lin-devvm · win-devvm</text>
+<text x="806" y="106" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">kubectl · docker · local_fs</text>
+<text x="806" y="128" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">injected runner per target matrix row</text>
+<text x="600" y="310" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">generic host_types only — no personal inventory names</text>
+
+</svg>

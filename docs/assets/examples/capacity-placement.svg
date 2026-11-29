@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+<defs>
+  <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#04070f" />
+    <stop offset="50%" stop-color="#081022" />
+    <stop offset="100%" stop-color="#040814" />
+  </linearGradient>
+  <radialGradient id="core-glow" cx="50%" cy="45%" r="55%">
+    <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.16" />
+    <stop offset="60%" stop-color="#0284c7" stop-opacity="0.05" />
+    <stop offset="100%" stop-color="#050811" stop-opacity="0" />
+  </radialGradient>
+  <pattern id="minor-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#38bdf8" stroke-width="0.5" stroke-opacity="0.08" />
+  </pattern>
+  <pattern id="major-grid" width="96" height="96" patternUnits="userSpaceOnUse">
+    <rect width="96" height="96" fill="url(#minor-grid)" />
+    <path d="M 96 0 L 0 0 0 96" fill="none" stroke="#00e5ff" stroke-width="0.9" stroke-opacity="0.18" />
+    <circle cx="0" cy="0" r="1.5" fill="#00e5ff" fill-opacity="0.35" />
+  </pattern>
+  <filter id="neon-glow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="3.5" result="blur" />
+    <feMerge>
+      <feMergeNode in="blur" />
+      <feMergeNode in="SourceGraphic" />
+    </feMerge>
+  </filter>
+</defs>
+<rect width="1200" height="320" fill="url(#bg-grad)"/>
+<rect width="1200" height="320" fill="url(#major-grid)"/>
+<rect width="1200" height="320" fill="url(#core-glow)"/>
+
+<rect x="60" y="120" width="260" height="120" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 60 132 L 60 120 L 72 120" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 308 120 L 320 120 L 320 132" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 60 228 L 60 240 L 72 240" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 308 240 L 320 240 L 320 228" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="76" y="144" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">task_profile</text><text x="76" y="164" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">id: integration_heavy</text>
+<text x="76" y="186" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">needs: vm + network</text>
+<text x="76" y="208" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">timeout: 45m</text>
+<text x="350" y="188" fill="#00e5ff" font-family="ui-monospace,monospace" font-size="28">→</text>
+<rect x="400" y="120" width="260" height="120" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 400 132 L 400 120 L 412 120" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 648 120 L 660 120 L 660 132" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 400 228 L 400 240 L 412 240" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 648 240 L 660 240 L 660 228" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="416" y="144" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">CapacityProfile</text><text x="416" y="164" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">class: large_vm</text>
+<text x="416" y="186" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">cpu: 8 · mem: 32Gi</text>
+<text x="416" y="208" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">sku equiv: cloud XL</text>
+<text x="690" y="188" fill="#00e5ff" font-family="ui-monospace,monospace" font-size="28">→</text>
+<rect x="740" y="100" width="400" height="160" rx="8" fill="#0b1428" fill-opacity="0.92" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.5"/><path d="M 740 112 L 740 100 L 752 100" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 1128 100 L 1140 100 L 1140 112" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 740 248 L 740 260 L 752 260" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<path d="M 1128 260 L 1140 260 L 1140 248" fill="none" stroke="#00e5ff" stroke-width="2"/><text x="756" y="124" fill="#f0f6fc" font-family="system-ui,sans-serif" font-size="14" font-weight="600">preferred_host_types</text><text x="756" y="144" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">linux_x86_vm_farm (primary)</text>
+<text x="756" y="166" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">proxmox_control_plane (fallback)</text>
+<text x="756" y="188" fill="#94a3b8" font-family="ui-monospace,Consolas,monospace" font-size="12">scheduler scores inventory · picks placement</text>
+
+</svg>

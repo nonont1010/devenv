@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+  <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#04070f" />
+    <stop offset="50%" stop-color="#081022" />
+    <stop offset="100%" stop-color="#040814" />
+  </linearGradient>
+  <radialGradient id="core-glow" cx="50%" cy="45%" r="55%">
+    <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.16" />
+    <stop offset="60%" stop-color="#0284c7" stop-opacity="0.05" />
+    <stop offset="100%" stop-color="#050811" stop-opacity="0" />
+  </radialGradient>
+  <pattern id="minor-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#38bdf8" stroke-width="0.5" stroke-opacity="0.08" />
+  </pattern>
+  <pattern id="major-grid" width="96" height="96" patternUnits="userSpaceOnUse">
+    <rect width="96" height="96" fill="url(#minor-grid)" />
+    <path d="M 96 0 L 0 0 0 96" fill="none" stroke="#00e5ff" stroke-width="0.9" stroke-opacity="0.18" />
+    <circle cx="0" cy="0" r="1.5" fill="#00e5ff" fill-opacity="0.35" />
+  </pattern>
+  <filter id="neon-glow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="3.5" result="blur" />
+    <feMerge>
+      <feMergeNode in="blur" />
+      <feMergeNode in="SourceGraphic" />
+    </feMerge>
+  </filter>
+</defs>
+<rect width="512" height="512" fill="url(#bg-grad)"/>
+<rect width="512" height="512" fill="url(#major-grid)"/>
+<rect width="512" height="512" fill="url(#core-glow)"/>
+<g filter="url(#neon-glow)"><polygon points="256.00,60.00 425.74,158.00 425.74,354.00 256.00,452.00 86.26,354.00 86.26,158.00" fill="#080e1e" fill-opacity="0.85" stroke="#00e5ff" stroke-width="7.839999999999999" stroke-linejoin="round"/><polygon points="256.00,138.40 357.84,197.20 357.84,314.80 256.00,373.60 154.16,314.80 154.16,197.20" fill="none" stroke="#38bdf8" stroke-width="5.6" stroke-opacity="0.9"/>
+<line x1="256.00" y1="60.00" x2="289.60" y2="95.28" stroke="#00ff9d" stroke-width="3.9199999999999995" stroke-opacity="0.75"/>
+<line x1="289.60" y1="95.28" x2="256.00" y2="138.40" stroke="#38bdf8" stroke-width="3.36" stroke-opacity="0.85"/>
+<circle cx="289.60" cy="95.28" r="8.399999999999999" fill="#00e5ff"/>
+<line x1="425.74" y1="158.00" x2="411.99" y2="204.74" stroke="#00ff9d" stroke-width="3.9199999999999995" stroke-opacity="0.75"/>
+<line x1="411.99" y1="204.74" x2="357.84" y2="197.20" stroke="#38bdf8" stroke-width="3.36" stroke-opacity="0.85"/>
+<circle cx="411.99" cy="204.74" r="8.399999999999999" fill="#00e5ff"/>
+<line x1="425.74" y1="354.00" x2="378.39" y2="365.46" stroke="#00ff9d" stroke-width="3.9199999999999995" stroke-opacity="0.75"/>
+<line x1="378.39" y1="365.46" x2="357.84" y2="314.80" stroke="#38bdf8" stroke-width="3.36" stroke-opacity="0.85"/>
+<circle cx="378.39" cy="365.46" r="8.399999999999999" fill="#00e5ff"/>
+<line x1="256.00" y1="452.00" x2="222.40" y2="416.72" stroke="#00ff9d" stroke-width="3.9199999999999995" stroke-opacity="0.75"/>
+<line x1="222.40" y1="416.72" x2="256.00" y2="373.60" stroke="#38bdf8" stroke-width="3.36" stroke-opacity="0.85"/>
+<circle cx="222.40" cy="416.72" r="8.399999999999999" fill="#00e5ff"/>
+<line x1="86.26" y1="354.00" x2="100.01" y2="307.26" stroke="#00ff9d" stroke-width="3.9199999999999995" stroke-opacity="0.75"/>
+<line x1="100.01" y1="307.26" x2="154.16" y2="314.80" stroke="#38bdf8" stroke-width="3.36" stroke-opacity="0.85"/>
+<circle cx="100.01" cy="307.26" r="8.399999999999999" fill="#00e5ff"/>
+<line x1="86.26" y1="158.00" x2="133.61" y2="146.54" stroke="#00ff9d" stroke-width="3.9199999999999995" stroke-opacity="0.75"/>
+<line x1="133.61" y1="146.54" x2="154.16" y2="197.20" stroke="#38bdf8" stroke-width="3.36" stroke-opacity="0.85"/>
+<circle cx="133.61" cy="146.54" r="8.399999999999999" fill="#00e5ff"/>
+<circle cx="256.00" cy="256.00" r="22.4" fill="#00e5ff" fill-opacity="0.9"/><circle cx="256.00" cy="256.00" r="11.2" fill="#050811"/></g>
+<line x1="256.00" y1="191.32" x2="256.00" y2="320.68" stroke="#0284c7" stroke-width="2.8" stroke-opacity="0.6"/>
+<line x1="312.01" y1="288.34" x2="199.99" y2="223.66" stroke="#0284c7" stroke-width="2.8" stroke-opacity="0.6"/>
+<line x1="199.99" y1="288.34" x2="312.01" y2="223.66" stroke="#0284c7" stroke-width="2.8" stroke-opacity="0.6"/>
+</svg>

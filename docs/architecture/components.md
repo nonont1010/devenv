@@ -1,5 +1,7 @@
 # Architecture Components
 
+> **Status note:** This page documents the full design. Not yet built: `build`, `test`, `pipeline`, `registry`, `manage logs|exec`, guest `ssh/provision` commands, keychain/vault secret resolution, `mgtls` trust, and the live system tier. `deploy`/`manage` dispatch only to `local_fs`. See [Architecture → as-built vs planned](../architecture.md#as-built-vs-planned).
+
 This document details the internal subsystems of `devenv`, the contracts separating them, and how plugin drivers and verification gates fit together.
 
 ```mermaid

@@ -1,0 +1,26 @@
+flowchart LR
+    subgraph IN["Surfaces"]
+        A["CLI --json"]
+        B["MCP tools/call"]
+        C["TUI"]
+        D["HTTP POST /api/command"]
+    end
+    subgraph CMDS["Uniform command set (COMMANDS)"]
+        direction TB
+        K1["hosts.list / probe / doctor"]
+        K2["targets.list / show"]
+        K3["orchestrators.list / guests.list"]
+        K4["doctor"]
+        K5["deploy"]
+        K6["manage.status / destroy"]
+        K7["provision.host"]
+    end
+    A --> CMDS
+    B --> CMDS
+    C --> CMDS
+    D --> CMDS
+    CMDS --> E["dispatch()"]
+    E --> F["Envelope<br/>ok | error code, retryable, warnings"]
+    F -.same JSON.-> A
+    F -.same JSON.-> B
+    F -.same JSON.-> D

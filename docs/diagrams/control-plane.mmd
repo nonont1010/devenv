@@ -1,0 +1,23 @@
+flowchart TB
+    CLI["CLI<br/>devenv"] --> DISP
+    MCP["MCP stdio<br/>devenv_* tools"] --> DISP
+    TUI["TUI<br/>devenv-tui"] --> DISP
+    API["HTTP API<br/>devenv-serve"] --> DISP
+
+    subgraph CORE["core (src/devenv/core)"]
+        DISP["dispatch(Command)<br/>-> Envelope"]
+        CFG["config merge<br/>devenv.yaml + local overlay"]
+        CAP["capacity<br/>resolve_capacity / place"]
+        SEC["secret guard<br/>*_env names only"]
+        DISP --> CFG
+        DISP --> CAP
+        DISP --> SEC
+    end
+
+    DISP --> ORCH["orchestrators (10)<br/>local_fs docker libvirt parallels<br/>qemu_bsd tart kubernetes proxmox<br/>cvm iacforge"]
+    DISP --> GUEST["guests (7)<br/>linux_libvirt windows_libvirt<br/>windows_parallels freebsd_qemu<br/>openbsd_qemu macos_tart linux_proxmox"]
+    DISP --> PROV["provision.host<br/>rust go java python"]
+
+    ORCH --> HOSTS["host_types<br/>apple_silicon_workstation<br/>linux_x86_vm_farm<br/>linux_rolling_workstation<br/>proxmox_control_plane"]
+    GUEST --> HOSTS
+    PROV --> HOSTS

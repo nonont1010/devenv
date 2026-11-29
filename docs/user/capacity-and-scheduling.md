@@ -1,5 +1,7 @@
 # Capacity & Scheduling
 
+> **Status note:** `place()` is a Python API (`devenv.core.capacity`); there is no capacity CLI/MCP command yet. See [manual ch. 3](../usermanual/03-hosts-targets-capacity.md#placement).
+
 `devenv` schedules build, test, and deployment workloads by declaring a **`task_profile`** rather than hardcoding machine names or raw CPU/RAM numbers in every pipeline. The capacity scheduler translates each `task_profile` into a portable **`CapacityProfile`**, reserves resources on the best-fitting local host, and exposes equivalent **AWS, Azure, and GCP** instance SKUs for cost estimation or optional cloud burst.
 
 ---

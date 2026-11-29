@@ -1,5 +1,7 @@
 # System Overview
 
+> **Status note:** This page documents the full design. Not yet built: `build`, `test`, `pipeline`, `registry`, `manage logs|exec`, guest `ssh/provision` commands, keychain/vault secret resolution, `mgtls` trust, and the live system tier. `deploy`/`manage` dispatch only to `local_fs`. See [Architecture → as-built vs planned](../architecture.md#as-built-vs-planned).
+
 `devenv` is a **facade control plane** for multi-architecture, multi-OS software development environments. It provides one consistent command surface (CLI, JSON automation, MCP) over an existing ecosystem of specialized infrastructure tools, abstracting physical machines into portable **host types** and scheduling workloads by **capacity profile**.
 
 ## 1. Problem & Architectural Approach

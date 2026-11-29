@@ -1,0 +1,29 @@
+devenv — facade control plane (abstract host_types only; no personal hostnames)
+
+  SURFACES (thin adapters, identical command set)
+  +-----------+  +-----------+  +-----------+  +-------------+  +-----------+
+  | CLI       |  | MCP stdio |  | TUI       |  | HTTP API    |  | Web portal|
+  | devenv    |  | devenv_*  |  | devenv-tui|  | devenv-serve|  | web/ SPA  |
+  +-----+-----+  +-----+-----+  +-----+-----+  +------+------+  +-----+-----+
+        |              |              |               |               |
+        +--------------+------+-------+---------------+---------------+
+                              v
+  CORE   (src/devenv/core)
+  +------------------------------------------------------------------+
+  |  dispatch(Command) -> Envelope      never raises; schema-valid   |
+  |  config merge  (devenv.yaml + devenv.local.yaml, gitignored)     |
+  |  capacity: resolve_capacity() / place()  smallest-fit scheduler  |
+  |  secrets: *_env names only; literal token/password -> authz      |
+  +--------------------+---------------------+-----------------------+
+                       |                     |
+                       v                     v
+  ORCHESTRATORS (10)                    GUESTS (7)
+  local_fs  docker   libvirt            linux_libvirt   windows_libvirt
+  parallels qemu_bsd tart               windows_parallels  freebsd_qemu
+  kubernetes proxmox cvm iacforge       openbsd_qemu  macos_tart  linux_proxmox
+                       |                     |
+                       v                     v
+  HOST TYPES  apple_silicon_workstation | linux_x86_vm_farm
+              linux_rolling_workstation | proxmox_control_plane
+
+  VERIFY GATE  scripts/verify.sh [--quick | --tier t1,t2]  -> target/verify/

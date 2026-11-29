@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>devenv — facade control plane for build / test / deploy / manage</title>
+<meta name="description" content="devenv is a facade control plane for build, test, deploy and manage across host types, containers, VMs and Kubernetes: one command path, 10 orchestrators, 7 guest drivers, 4+ surfaces.">
+<meta name="theme-color" content="#050811">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="devenv">
+<meta property="og:description" content="Facade control plane for build / test / deploy / manage across host types, containers, VMs and Kubernetes.">
+<meta property="og:image" content="assets/logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="devenv">
+<meta name="twitter:image" content="assets/logo.png">
+<style>
+:root{
+  --bg:#050811; --bg2:#0a0f1d; --panel:rgba(11,19,38,.92);
+  --cyan:#00e5ff; --sky:#38bdf8; --plasma:#0284c7;
+  --emerald:#00ff9d; --amber:#ffb800; --magenta:#ff2a85;
+  --text:#f0f6fc; --body:#e2e8f0; --muted:#94a3b8; --mono:#5eead4;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --fmono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;font-family:var(--font);color:var(--body);line-height:1.6;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(circle at 50% 0%,rgba(0,229,255,.14),transparent 55%),
+    linear-gradient(rgba(0,229,255,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,.07) 1px,transparent 1px),
+    linear-gradient(rgba(56,189,248,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(56,189,248,.035) 1px,transparent 1px);
+  background-size:100% 100%,96px 96px,96px 96px,24px 24px,24px 24px;
+  background-attachment:fixed;
+}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--cyan);color:#001018;padding:8px 12px;border-radius:6px;z-index:100}
+.skip:focus{left:8px}
+nav{position:sticky;top:0;z-index:20;background:rgba(5,8,17,.88);backdrop-filter:blur(8px);border-bottom:1px solid rgba(0,229,255,.25)}
+nav .wrap{display:flex;gap:18px;align-items:center;height:54px;overflow-x:auto}
+nav .brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);white-space:nowrap}
+nav .brand img{width:26px;height:26px}
+nav a.l{color:var(--muted);font-size:.92rem;white-space:nowrap}
+nav a.l:hover{color:var(--cyan);text-decoration:none}
+nav .sp{flex:1}
+section{padding:64px 0 8px}
+h1,h2,h3{color:var(--text);line-height:1.2;margin:0 0 .5em}
+h2{font-size:1.7rem;letter-spacing:.01em}
+h2::before{content:"// ";color:var(--cyan);font-family:var(--fmono)}
+.lead{color:var(--muted);max-width:760px;margin:0 0 28px}
+code,kbd,pre{font-family:var(--fmono)}
+code{color:var(--mono)}
+
+/* HUD panel */
+.panel{position:relative;background:var(--panel);border:1.5px solid rgba(0,229,255,.55);border-radius:10px;padding:18px;
+  box-shadow:0 0 18px rgba(0,229,255,.12),inset 0 0 24px rgba(0,229,255,.04)}
+.panel::before,.panel::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--cyan);pointer-events:none}
+.panel::before{top:-2px;left:-2px;border-right:0;border-bottom:0;border-radius:10px 0 0 0}
+.panel::after{bottom:-2px;right:-2px;border-left:0;border-top:0;border-radius:0 0 10px 0}
+
+/* hero */
+.hero{padding:72px 0 24px}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center}
+.hero .logo{width:min(420px,100%);height:auto;filter:drop-shadow(0 0 18px rgba(0,229,255,.45))}
+.hero h1{font-size:clamp(2rem,4.4vw,3.2rem);margin:18px 0 12px}
+.hero h1 em{font-style:normal;color:var(--cyan);text-shadow:0 0 18px rgba(0,229,255,.6)}
+.hero p{font-size:1.1rem;color:var(--body);max-width:600px}
+.ver{display:inline-block;font-family:var(--fmono);font-size:.85rem;color:var(--emerald);border:1px solid rgba(0,255,157,.5);border-radius:999px;padding:2px 12px;margin-bottom:6px}
+.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.counter{text-align:center;padding:16px 8px}
+.counter b{display:block;font-family:var(--fmono);font-size:2.4rem;color:var(--cyan);text-shadow:0 0 14px rgba(0,229,255,.6)}
+.counter span{color:var(--muted);font-size:.85rem}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 0}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;border:1.5px solid var(--cyan);
+  color:var(--cyan);background:rgba(0,229,255,.06);font-weight:600;cursor:pointer;font-size:.95rem;font-family:var(--font);transition:box-shadow .2s,background .2s}
+.btn:hover{background:rgba(0,229,255,.16);box-shadow:0 0 16px rgba(0,229,255,.45);text-decoration:none}
+.btn.solid{background:var(--cyan);color:#001018}
+.btn.solid:hover{background:#4df0ff}
+.install{display:flex;align-items:center;gap:10px;margin-top:20px;max-width:520px;padding:10px 12px}
+.install code{flex:1;overflow-x:auto;white-space:nowrap}
+.install .prompt{color:var(--muted)}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:20px}
+.card-fig{padding:12px;margin:0;display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s}
+.card-fig:hover{transform:translateY(-3px);box-shadow:0 0 28px rgba(0,229,255,.3)}
+.card-fig button.zoom{all:unset;cursor:zoom-in;display:block;border-radius:6px;overflow:hidden;background:#050811;border:1px solid rgba(56,189,248,.25)}
+.card-fig button.zoom:focus-visible{outline:2px solid var(--cyan)}
+.card-fig img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain}
+.card-fig figcaption strong{color:var(--text);display:block}
+.card-fig figcaption span{color:var(--muted);font-size:.9rem}
+.card-fig .open{font-size:.82rem;font-family:var(--fmono)}
+dialog.lightbox{border:1.5px solid var(--cyan);background:var(--bg);color:var(--body);border-radius:10px;padding:14px;max-width:min(96vw,1400px);width:100%;box-shadow:0 0 50px rgba(0,229,255,.4)}
+dialog.lightbox::backdrop{background:rgba(2,4,10,.88)}
+dialog.lightbox img{width:100%;height:auto;max-height:80vh;object-fit:contain;display:block}
+dialog.lightbox .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+
+/* explorer */
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+.search{flex:1 1 280px;min-width:220px;background:#07101f;border:1.5px solid rgba(0,229,255,.5);color:var(--text);border-radius:8px;padding:10px 14px;font:inherit;font-family:var(--fmono)}
+.search::placeholder{color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:transparent;border:1px solid rgba(56,189,248,.5);color:var(--sky);border-radius:999px;padding:5px 14px;font-size:.85rem;cursor:pointer;font-family:var(--font)}
+.pill:hover{border-color:var(--cyan);color:var(--cyan)}
+.pill[aria-pressed="true"]{background:var(--cyan);color:#001018;border-color:var(--cyan);font-weight:700}
+.count{color:var(--muted);font-size:.85rem;font-family:var(--fmono)}
+.caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.cap{padding:14px 16px}
+.cap h3{font-size:1rem;margin:0 0 4px;font-family:var(--fmono);color:var(--mono);word-break:break-all}
+.cap p{margin:0 0 8px;color:var(--body);font-size:.9rem}
+.cap .tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;border-radius:4px;padding:1px 8px;border:1px solid}
+.tag.commands{color:var(--cyan);border-color:var(--cyan)}
+.tag.orchestrators{color:var(--emerald);border-color:var(--emerald)}
+.tag.guests{color:var(--amber);border-color:var(--amber)}
+.tag.surfaces{color:var(--magenta);border-color:var(--magenta)}
+.tag.gates{color:var(--sky);border-color:var(--sky)}
+.cap code.ex{display:block;margin-top:8px;font-size:.8rem;color:var(--muted);overflow-x:auto;white-space:nowrap}
+.empty{color:var(--muted);padding:24px;text-align:center}
+
+/* quickstart */
+.recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:16px}
+.recipe h3{font-size:1.02rem}
+.recipe p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.codebox{position:relative;background:#030610;border:1px solid rgba(56,189,248,.3);border-radius:8px}
+.codebox pre{margin:0;padding:12px 84px 12px 14px;overflow-x:auto;color:var(--mono);font-size:.85rem;line-height:1.55}
+.copy{position:absolute;top:8px;right:8px;background:rgba(0,229,255,.08);border:1px solid var(--cyan);color:var(--cyan);border-radius:6px;font-size:.78rem;padding:3px 10px;cursor:pointer;font-family:var(--font)}
+.copy:hover{background:rgba(0,229,255,.2)}
+.copy.ok{color:var(--emerald);border-color:var(--emerald)}
+
+/* docs hub */
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.hub a.card{display:block;color:var(--body);transition:transform .2s,box-shadow .2s}
+.hub a.card:hover{transform:translateY(-3px);box-shadow:0 0 26px rgba(0,229,255,.35);text-decoration:none}
+.hub .card h3{color:var(--cyan);font-size:1.05rem;margin-bottom:4px}
+.hub .card p{margin:0;color:var(--muted);font-size:.9rem}
+.hub .card .path{display:block;margin-top:10px;font-family:var(--fmono);font-size:.78rem;color:var(--mono)}
+
+footer{margin-top:72px;padding:28px 0 48px;border-top:1px solid rgba(0,229,255,.25);color:var(--muted);font-size:.88rem}
+footer p{margin:6px 0}
+
+@media (max-width:900px){
+  .hero-grid{grid-template-columns:1fr}
+  .gallery,.recipes{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .counters{grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .counter b{font-size:1.7rem}
+  section{padding-top:48px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .hero .logo{animation:float 6s ease-in-out infinite}
+  .counter b{animation:glow 3.2s ease-in-out infinite alternate}
+  @keyframes float{50%{transform:translateY(-6px)}}
+  @keyframes glow{to{text-shadow:0 0 26px rgba(0,229,255,.95)}}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .card-fig:hover,.hub a.card:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/icon.svg" alt="" width="26" height="26">devenv</a>
+    <a class="l" href="#gallery">Architecture</a>
+    <a class="l" href="#explorer">Capabilities</a>
+    <a class="l" href="#quickstart">Quickstart</a>
+    <a class="l" href="#docs">Docs</a>
+    <span class="sp"></span>
+    <a class="l" href="https://github.com/nonont1010/devenv">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <img class="logo" src="assets/logo.svg" alt="devenv logo wordmark" width="420" height="120">
+      <span class="ver">v0.1.0</span>
+      <h1>One command path to <em>build, test, deploy &amp; manage</em> anywhere.</h1>
+      <p>A facade control plane across host types, containers, VMs and Kubernetes. It wraps <code>cvm</code>, <code>iacforge</code> and the <code>*-devvm</code> tools instead of reimplementing them. CLI, MCP, TUI and HTTP all return the same envelope.</p>
+      <div class="panel install">
+        <span class="prompt">$</span><code id="install-cmd">uv sync --extra dev</code>
+        <button class="copy" style="position:static" type="button" data-copy-target="install-cmd">Copy</button>
+      </div>
+      <div class="cta">
+        <a class="btn solid" href="usermanual/README.md">User manual</a>
+        <a class="btn" href="https://github.com/nonont1010/devenv">GitHub repo</a>
+        <a class="btn" href="architecture.md">Architecture</a>
+      </div>
+    </div>
+    <div class="counters" aria-label="Capability counters">
+      <div class="panel counter"><b data-count="10">10</b><span>orchestrators</span></div>
+      <div class="panel counter"><b data-count="7">7</b><span>guest drivers</span></div>
+      <div class="panel counter"><b data-count="4">4+</b><span>surfaces</span></div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+<section id="gallery" aria-labelledby="gallery-h">
+  <h2 id="gallery-h">Architecture gallery</h2>
+  <p class="lead">Rendered diagrams, each tied to real modules, commands and thresholds. Select an image to zoom. Sources live in <code>diagrams/</code> as Mermaid, draw.io and ASCII.</p>
+  <div class="gallery">
+    <figure class="panel card-fig">
+      <button class="zoom" type="button" data-zoom="assets/examples/architecture-overview.svg" data-title="Architecture overview"><img src="assets/examples/architecture-overview.svg" alt="Architecture overview: surfaces feed core dispatch, which routes to orchestrators and guest drivers on abstract host types" loading="lazy"></button>
+      <figcaption><strong>Architecture overview</strong><span>Surfaces to <code>dispatch()</code> to 10 orchestrators and 7 guest drivers on abstract host types.</span> <a class="open" href="assets/examples/architecture-overview.svg">open svg</a> · <a class="open" href="diagrams/control-plane.mmd">mermaid</a> · <a class="open" href="diagrams/control-plane.drawio">draw.io</a></figcaption>
+    </figure>
+    <figure class="panel card-fig">
+      <button class="zoom" type="button" data-zoom="assets/examples/uniform-surfaces.svg" data-title="Uniform surfaces"><img src="assets/examples/uniform-surfaces.svg" alt="Uniform surfaces: CLI, MCP, TUI and HTTP all call the same command set and return the same envelope" loading="lazy"></button>
+      <figcaption><strong>Uniform surfaces</strong><span>CLI, MCP, TUI and HTTP are thin adapters over one command set and one envelope shape.</span> <a class="open" href="assets/examples/uniform-surfaces.svg">open svg</a> · <a class="open" href="diagrams/surfaces.mmd">mermaid</a></figcaption>
+    </figure>
+    <figure class="panel card-fig">
+      <button class="zoom" type="button" data-zoom="assets/examples/capacity-placement.svg" data-title="Capacity placement"><img src="assets/examples/capacity-placement.svg" alt="Capacity placement: task profile resolves to a capacity id, then smallest-fit scheduling picks a host" loading="lazy"></button>
+      <figcaption><strong>Capacity placement</strong><span>Task profile to capacity id (<code>nano</code> to <code>gpu_large</code>) to smallest-fit host, with cloud SKU hints.</span> <a class="open" href="assets/examples/capacity-placement.svg">open svg</a> · <a class="open" href="diagrams/capacity.mmd">mermaid</a></figcaption>
+    </figure>
+    <figure class="panel card-fig">
+      <button class="zoom" type="button" data-zoom="assets/examples/verify-gate.svg" data-title="Verify gate"><img src="assets/examples/verify-gate.svg" alt="Verify gate: scripts/verify.sh runs layered tiers and prints one summary line" loading="lazy"></button>
+      <figcaption><strong>Verify gate</strong><span><code>scripts/verify.sh</code> runs layered tier stages, prints one line and keeps details under <code>target/verify/</code>.</span> <a class="open" href="assets/examples/verify-gate.svg">open svg</a> · <a class="open" href="diagrams/ascii_architecture.txt">ascii</a></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="explorer" aria-labelledby="explorer-h">
+  <h2 id="explorer-h">Capability explorer</h2>
+  <p class="lead">Search commands, drivers and surfaces, or filter by category.</p>
+  <div class="tools">
+    <input id="q" class="search" type="search" placeholder="search: hosts.list, docker, libvirt, mcp…" aria-label="Search capabilities" autocomplete="off">
+    <div class="pills" id="pills" role="group" aria-label="Filter by category"></div>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+  <ul class="caps" id="caps"></ul>
+  <noscript><p class="empty">The explorer needs JavaScript. See <a href="architecture.md">architecture.md</a> for the full catalog.</p></noscript>
+</section>
+
+<section id="quickstart" aria-labelledby="qs-h">
+  <h2 id="qs-h">Quickstart recipes</h2>
+  <p class="lead">Copy, paste, run. Secrets come from the environment only; hostnames go in the gitignored <code>config/devenv.local.yaml</code>.</p>
+  <div class="recipes" id="recipes"></div>
+</section>
+
+<section id="docs" aria-labelledby="docs-h">
+  <h2 id="docs-h">Documentation hub</h2>
+  <p class="lead">Everything is plain Markdown in this repository.</p>
+  <div class="hub">
+    <a class="panel card" href="purpose.md"><h3>Purpose</h3><p>Why devenv exists, scope and non-goals.</p><span class="path">docs/purpose.md</span></a>
+    <a class="panel card" href="architecture.md"><h3>Architecture</h3><p>Components, sequences and diagrams.</p><span class="path">docs/architecture.md</span></a>
+    <a class="panel card" href="running.md"><h3>Running</h3><p>Install, configure, and run each surface.</p><span class="path">docs/running.md</span></a>
+    <a class="panel card" href="how-to.md"><h3>How-to</h3><p>Task recipes: provision, deploy, manage.</p><span class="path">docs/how-to.md</span></a>
+    <a class="panel card" href="TESTING.md"><h3>Testing</h3><p>Tiers, the verify gate and how to run them.</p><span class="path">docs/TESTING.md</span></a>
+    <a class="panel card" href="EVIDENCE.md"><h3>Evidence</h3><p>What was verified and the proof behind it.</p><span class="path">docs/EVIDENCE.md</span></a>
+    <a class="panel card" href="usermanual/README.md"><h3>User manual</h3><p>Operator guide from first run to day-2.</p><span class="path">docs/usermanual/README.md</span></a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>devenv</strong> v0.1.0 · <a href="https://github.com/nonont1010/devenv">github.com/nonont1010/devenv</a></p>
+    <p>Hosting note: this site is static. If no Pages workflow is configured, enable GitHub Pages from <code>Settings → Pages → Deploy from a branch → /docs</code>. All paths here are relative to <code>docs/</code>.</p>
+  </div>
+</footer>
+
+<dialog class="lightbox" id="lightbox" aria-label="Diagram preview">
+  <div class="bar"><strong id="lb-title"></strong><button class="btn" type="button" id="lb-close">Close</button></div>
+  <img id="lb-img" alt="">
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+  var CAPS=[
+    {n:"hosts.list",c:"commands",d:"List inventory hosts with host_type, capacity pool and capabilities.",x:"devenv hosts list"},
+    {n:"hosts.probe",c:"commands",d:"Probe reachability and installed tooling on hosts.",x:"devenv hosts probe --all"},
+    {n:"hosts.doctor",c:"commands",d:"Diagnose a single host's readiness.",x:"devenv hosts doctor --host <host_id>"},
+    {n:"targets.list",c:"commands",d:"List deploy targets from merged config.",x:"devenv targets list"},
+    {n:"targets.show",c:"commands",d:"Show one target by id.",x:"devenv targets show <target_id>"},
+    {n:"orchestrators.list",c:"commands",d:"List registered orchestrator drivers.",x:"devenv orchestrators list"},
+    {n:"guests.list",c:"commands",d:"List registered guest OS drivers.",x:"devenv guests list"},
+    {n:"doctor",c:"commands",d:"Validate config, schema and local tool availability.",x:"devenv doctor"},
+    {n:"deploy",c:"commands",d:"Deploy an artifact to a target through an orchestrator; supports --dry-run.",x:"devenv deploy --target <id> --artifact <path> --dry-run"},
+    {n:"manage.status",c:"commands",d:"Report status for a deployment handle.",x:"devenv manage status --handle-json '<json>'"},
+    {n:"manage.destroy",c:"commands",d:"Idempotently tear down a handle; --force to override.",x:"devenv manage destroy --handle-json '<json>'"},
+    {n:"provision.host",c:"commands",d:"Install the language stack (rust, go, java, python by default) on a host.",x:"devenv provision host --host <id> --dry-run"},
+
+    {n:"local_fs",c:"orchestrators",d:"Path-confined filesystem deploy; default orchestrator, no external tool needed.",x:"--orchestrator local_fs"},
+    {n:"docker",c:"orchestrators",d:"Container engine driver (Docker / Podman).",x:"--orchestrator docker"},
+    {n:"libvirt",c:"orchestrators",d:"KVM/QEMU virtual machines via libvirt.",x:"--orchestrator libvirt"},
+    {n:"parallels",c:"orchestrators",d:"Parallels Desktop VMs on Apple silicon.",x:"--orchestrator parallels"},
+    {n:"qemu_bsd",c:"orchestrators",d:"FreeBSD and OpenBSD guests on QEMU.",x:"--orchestrator qemu_bsd"},
+    {n:"tart",c:"orchestrators",d:"macOS VMs via Tart.",x:"--orchestrator tart"},
+    {n:"kubernetes",c:"orchestrators",d:"Kubernetes workloads on the control-plane host type.",x:"--orchestrator kubernetes"},
+    {n:"proxmox",c:"orchestrators",d:"Proxmox VE persistent VMs.",x:"--orchestrator proxmox"},
+    {n:"cvm",c:"orchestrators",d:"Delegates to the cvm tool instead of reimplementing it.",x:"--orchestrator cvm"},
+    {n:"iacforge",c:"orchestrators",d:"Delegates to iacforge for infrastructure-as-code.",x:"--orchestrator iacforge"},
+
+    {n:"linux_libvirt",c:"guests",d:"Linux guests on libvirt (amd64 VM farm).",x:"guest driver"},
+    {n:"linux_proxmox",c:"guests",d:"Linux guests on Proxmox.",x:"guest driver"},
+    {n:"windows_libvirt",c:"guests",d:"Windows amd64 guests on libvirt.",x:"guest driver"},
+    {n:"windows_parallels",c:"guests",d:"Windows arm64 guests on Parallels.",x:"guest driver"},
+    {n:"freebsd_qemu",c:"guests",d:"FreeBSD guests on QEMU.",x:"guest driver"},
+    {n:"openbsd_qemu",c:"guests",d:"OpenBSD guests on QEMU.",x:"guest driver"},
+    {n:"macos_tart",c:"guests",d:"macOS guests via Tart.",x:"guest driver"},
+
+    {n:"cli",c:"surfaces",d:"Typer CLI; add --json for the full envelope.",x:"devenv --json doctor"},
+    {n:"mcp",c:"surfaces",d:"Stdio JSON-RPC tool server (devenv_* tools); local-only, optional auth gate.",x:"python -m devenv.surfaces.mcp_server"},
+    {n:"tui",c:"surfaces",d:"Terminal UI over the same commands.",x:"devenv-tui"},
+    {n:"http api",c:"surfaces",d:"Starlette API: /api/health, /api/tools, POST /api/command.",x:"uv sync --extra http && devenv-serve"},
+    {n:"web portal",c:"surfaces",d:"Optional React SPA in web/ served by the HTTP surface.",x:"web/"},
+
+    {n:"verify.sh",c:"gates",d:"Layered verification gate; one summary line, details in target/verify/.",x:"scripts/verify.sh --quick"},
+    {n:"capacity.place",c:"gates",d:"Smallest-fit placement from task profile to capacity id to host.",x:"task_profile: unit_fast -> micro"},
+    {n:"secret guard",c:"gates",d:"Literal token/password args are rejected; pass token_env instead.",x:"token_env=MY_TOKEN"}
+  ];
+  var CATS=["all","commands","orchestrators","guests","surfaces","gates"];
+  var state={q:"",cat:"all"};
+  var $=function(id){return document.getElementById(id)};
+  var list=$("caps"),pills=$("pills"),count=$("count"),q=$("q");
+
+  CATS.forEach(function(c){
+    var b=document.createElement("button");
+    b.type="button";b.className="pill";b.textContent=c;b.dataset.cat=c;
+    b.setAttribute("aria-pressed",c==="all"?"true":"false");
+    pills.appendChild(b);
+  });
+  function render(){
+    var term=state.q.trim().toLowerCase();
+    var rows=CAPS.filter(function(r){
+      return (state.cat==="all"||r.c===state.cat)&&
+        (!term||(r.n+" "+r.d+" "+r.x+" "+r.c).toLowerCase().indexOf(term)!==-1);
+    });
+    list.textContent="";
+    rows.forEach(function(r){
+      var li=document.createElement("li");li.className="panel cap";
+      var h=document.createElement("h3");h.textContent=r.n;
+      var p=document.createElement("p");p.textContent=r.d;
+      var t=document.createElement("span");t.className="tag "+r.c;t.textContent=r.c;
+      var x=document.createElement("code");x.className="ex";x.textContent=r.x;
+      li.appendChild(h);li.appendChild(p);li.appendChild(t);li.appendChild(x);
+      list.appendChild(li);
+    });
+    if(!rows.length){var e=document.createElement("li");e.className="empty";e.textContent="No capability matches.";list.appendChild(e)}
+    count.textContent=rows.length+" / "+CAPS.length;
+  }
+  q.addEventListener("input",function(){state.q=q.value;render()});
+  pills.addEventListener("click",function(ev){
+    var b=ev.target.closest("button.pill");if(!b)return;
+    state.cat=b.dataset.cat;
+    Array.prototype.forEach.call(pills.children,function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+    render();
+  });
+  render();
+
+  var RECIPES=[
+    {t:"1. Install and verify",d:"Sync dev dependencies and run the quick verify gate.",c:"cp .env.example .env    # values stay local\nuv sync --extra dev\nscripts/verify.sh --quick"},
+    {t:"2. Check your setup",d:"Validate merged config and list what is registered.",c:"uv run devenv doctor\nuv run devenv hosts list\nuv run devenv orchestrators list\nuv run devenv guests list"},
+    {t:"3. Machine-readable output",d:"Every surface returns the same envelope; --json prints it in full.",c:"uv run devenv --json targets list"},
+    {t:"4. Dry-run a deploy",d:"Plan a local_fs deploy without mutating anything.",c:"uv run devenv deploy --target <target_id> \\\n  --artifact ./build/app.tar --orchestrator local_fs --dry-run"},
+    {t:"5. Plan a host provision",d:"Preview the language stack install on an inventory host.",c:"uv run devenv provision host --host <host_id> \\\n  --stack rust,go,python --dry-run"},
+    {t:"6. Serve the HTTP API",d:"Start the API and call a command over HTTP.",c:"uv sync --extra http\nuv run devenv-serve            # 127.0.0.1:8787, local-only, no auth\ncurl -s http://127.0.0.1:8787/api/health"}
+  ];
+  var rc=$("recipes");
+  RECIPES.forEach(function(r,i){
+    var d=document.createElement("div");d.className="panel recipe";
+    var h=document.createElement("h3");h.textContent=r.t;
+    var p=document.createElement("p");p.textContent=r.d;
+    var box=document.createElement("div");box.className="codebox";
+    var pre=document.createElement("pre");var code=document.createElement("code");
+    code.id="rc"+i;code.textContent=r.c;pre.appendChild(code);
+    var b=document.createElement("button");b.type="button";b.className="copy";b.textContent="Copy";b.dataset.copyTarget=code.id;
+    box.appendChild(pre);box.appendChild(b);
+    d.appendChild(h);d.appendChild(p);d.appendChild(box);rc.appendChild(d);
+  });
+
+  function fallbackCopy(text){
+    var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+    document.body.removeChild(ta);return ok;
+  }
+  document.addEventListener("click",function(ev){
+    var b=ev.target.closest("button[data-copy-target]");if(!b)return;
+    var text=$(b.dataset.copyTarget).textContent;
+    var done=function(ok){
+      var old=b.textContent;b.textContent=ok?"Copied":"Press Ctrl+C";b.classList.toggle("ok",ok);
+      setTimeout(function(){b.textContent="Copy";b.classList.remove("ok")},1500);
+    };
+    if(navigator.clipboard&&window.isSecureContext){
+      navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(fallbackCopy(text))});
+    }else{done(fallbackCopy(text))}
+  });
+
+  var lb=$("lightbox");
+  document.addEventListener("click",function(ev){
+    var z=ev.target.closest("button[data-zoom]");
+    if(z&&lb.showModal){
+      $("lb-img").src=z.dataset.zoom;
+      $("lb-img").alt=z.querySelector("img").alt;
+      $("lb-title").textContent=z.dataset.title;
+      lb.showModal();return;
+    }
+    if(ev.target===lb)lb.close();
+  });
+  $("lb-close").addEventListener("click",function(){lb.close()});
+})();
+</script>
+</body>
+</html>
