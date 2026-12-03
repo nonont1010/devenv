@@ -70,6 +70,10 @@
 | [Targets, Deploy & Manage](user/targets-and-deploy.md) | Seed target matrix, orchestrators, guests, deploy/destroy |
 | [Provisioning](user/provisioning.md) | `provision host` stack and SSH reach |
 | [Pipelines](user/pipelines.md) | `pipeline run|status`, verify **PASS** gate |
+| [Artifact registry](user/registry.md) | Local FS `registry publish|pull`; remote planned |
+| [Lab discovery](user/lab-discovery.md) | Catalog HTTP + MCP tools (C); path to full LAN MCP (B) |
+| [Trust (mgtls)](user/trust.md) | `trust doctor|sign|verify`; env-injected signing |
+| [Bootstrap](user/bootstrap.md) | Copy local example, env, verify gate, host-type checklist |
 
 ### Project notes
 
@@ -83,7 +87,7 @@ Used consistently across these docs:
 |---|---|
 | **Built** | Implemented and covered by offline tests |
 | **Stable / Beta / Scaffold** | Driver maturity as reported by `devenv orchestrators list --json` / `guests list --json` |
-| **Planned** | Designed (schemas/specs may exist) but not implemented: `build`, `test`, artifact registry, `mgtls` trust, live system matrix |
+| **Planned** | Designed (schemas/specs may exist) but not implemented: `build`, `test`, remote Nexus/OCI registry |
 
 ## Contracts and reference specs
 
@@ -111,4 +115,4 @@ Authoritative JSON Schemas and plugin contracts live in [`spec/01-software-dev-e
 
 ## Documentation status notes
 
-The pages under `architecture/` and `user/` were written against the full design and still mention commands that are **not in the CLI yet** (`build`, `test`, `registry`, `manage logs|exec`). Each such page carries a status note; when anything disagrees with [Purpose → maturity](purpose.md#maturity-at-a-glance), the `devenv --help` output, or the [user manual](usermanual/README.md), the latter win.
+The pages under `architecture/` and `user/` were written against the full design and still mention commands that are **not in the CLI yet** (`build`, `test`, `manage logs|exec`) or backends that are **planned** (remote Nexus/OCI). Local FS `registry publish|pull` and `trust doctor|sign|verify` are built — [user/registry](user/registry.md), [user/trust](user/trust.md). Each design page carries a status note; when anything disagrees with [Purpose → maturity](purpose.md#maturity-at-a-glance), the `devenv --help` output, or the [user manual](usermanual/README.md), the latter win.

@@ -25,6 +25,9 @@ guests_app = typer.Typer(help="Guest OS drivers.")
 manage_app = typer.Typer(help="Deployment lifecycle.")
 provision_app = typer.Typer(help="Host stack provisioning.")
 pipeline_app = typer.Typer(help="Pipeline runner (verify-gated stages).")
+registry_app = typer.Typer(help="Local artifact registry (publish / pull).")
+trust_app = typer.Typer(help="Trust via mgtls (env-injected signing).")
+lab_app = typer.Typer(help="Lab discovery catalog (ADR 0003).")
 
 app.add_typer(hosts_app, name="hosts")
 app.add_typer(targets_app, name="targets")
@@ -33,6 +36,9 @@ app.add_typer(guests_app, name="guests")
 app.add_typer(manage_app, name="manage")
 app.add_typer(provision_app, name="provision")
 app.add_typer(pipeline_app, name="pipeline")
+app.add_typer(registry_app, name="registry")
+app.add_typer(trust_app, name="trust")
+app.add_typer(lab_app, name="lab")
 
 class _Opts:
     __slots__ = ("json", "root", "local")
@@ -248,6 +254,22 @@ def _print_human(env: dict[str, Any]) -> None:
             miss = rep.get("missing_tools") or []
             tag = "ok" if rep.get("ok") else f"missing_tools={','.join(miss) or '?'}"
             typer.echo(f"  {rep.get('host', '?')}: {tag}")
+        trust = data.get("trust") or {}
+        if trust:
+            tag = "ok" if trust.get("ok") else "mgtls_missing"
+            typer.echo(f"  trust: {tag}")
+    elif cmd == "trust doctor":
+        tag = "ok" if data.get("ok") else "mgtls_missing"
+        typer.echo(f"trust: {tag}")
+        if data.get("mgtls_path"):
+            typer.echo(f"  mgtls={data['mgtls_path']}")
+        typer.echo(
+            f"  signing_identity={'set' if data.get('signing_identity_set') else 'unset'}"
+        )
+    elif cmd == "trust sign":
+        typer.echo(f"{data.get('scheme', '?')} {data.get('digest', '?')} {data.get('value', '?')}")
+    elif cmd == "trust verify":
+        typer.echo("valid" if data.get("valid") else "invalid")
     elif cmd == "deploy":
         h = data.get("handle") or {}
         typer.echo(f"handle id={h.get('id', '?')}")
@@ -268,6 +290,24 @@ def _print_human(env: dict[str, Any]) -> None:
             typer.echo(f"{comp.get('id', '?')}: {comp.get('status', '?')}")
         if data.get("dry_run"):
             typer.echo("dry_run=true")
+    elif cmd in ("registry publish", "registry pull"):
+        typer.echo(
+            f"{data.get('name', '?')}@{data.get('version', '?')} "
+            f"{data.get('digest', '?')} {data.get('uri', '')}".rstrip()
+        )
+    elif cmd == "lab catalog":
+        for entry in data.get("entries") or []:
+            typer.echo(
+                f"{entry.get('id', '?')} [{entry.get('status', '?')}] "
+                f"{entry.get('title', '')}".rstrip()
+            )
+    elif cmd == "lab catalog get":
+        typer.echo(
+            f"{data.get('id', '?')} [{data.get('status', '?')}] "
+            f"{data.get('title', '')}".rstrip()
+        )
+        if data.get("summary"):
+            typer.echo(f"  {data['summary']}")
     else:
         typer.echo(cmd or "ok")
 
@@ -449,6 +489,115 @@ def pipeline_status_cmd(
     if workdir is not None:
         args["workdir"] = str(workdir)
     _run(ctx, "pipeline.status", args)
+
+
+@registry_app.command("publish")
+def registry_publish_cmd(
+    ctx: typer.Context,
+    path: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True, help="Source file to publish."),
+    name: str = typer.Option(..., "--name", help="Artifact name."),
+    version: str = typer.Option(..., "--version", help="Artifact version."),
+    kind: str = typer.Option("file", "--kind", help="Artifact kind (default: file)."),
+    platform: str | None = typer.Option(None, "--platform", help="e.g. linux/amd64"),
+    root: Path | None = typer.Option(None, "--root", help="Registry root directory."),
+    require_token: bool = typer.Option(False, "--require-token", help="Require DEVENV_REGISTRY_TOKEN (or --token-env)."),
+    token_env: str = typer.Option("DEVENV_REGISTRY_TOKEN", "--token-env", help="Env var NAME holding the registry token."),
+) -> None:
+    args: dict[str, Any] = {
+        "path": str(path),
+        "name": name,
+        "version": version,
+        "kind": kind,
+        "require_token": require_token,
+        "token_env": token_env,
+    }
+    if platform is not None:
+        args["platform"] = platform
+    if root is not None:
+        args["root"] = str(root)
+    _run(ctx, "registry.publish", args)
+
+
+@registry_app.command("pull")
+def registry_pull_cmd(
+    ctx: typer.Context,
+    name: str = typer.Argument(..., help="Artifact name."),
+    dest: Path = typer.Option(..., "--dest", help="Destination path for the pulled blob."),
+    version: str | None = typer.Option(None, "--version", help="Artifact version (default: latest)."),
+    digest: str | None = typer.Option(None, "--digest", help="Expected digest (sha256:...)."),
+    root: Path | None = typer.Option(None, "--root", help="Registry root directory."),
+    require_token: bool = typer.Option(False, "--require-token", help="Require DEVENV_REGISTRY_TOKEN (or --token-env)."),
+    token_env: str = typer.Option("DEVENV_REGISTRY_TOKEN", "--token-env", help="Env var NAME holding the registry token."),
+) -> None:
+    args: dict[str, Any] = {
+        "name": name,
+        "dest": str(dest),
+        "require_token": require_token,
+        "token_env": token_env,
+    }
+    if version is not None:
+        args["version"] = version
+    if digest is not None:
+        args["digest"] = digest
+    if root is not None:
+        args["root"] = str(root)
+    _run(ctx, "registry.pull", args)
+
+
+@trust_app.command("doctor")
+def trust_doctor_cmd(ctx: typer.Context) -> None:
+    _run(ctx, "trust.doctor", {})
+
+
+@trust_app.command("sign")
+def trust_sign_cmd(
+    ctx: typer.Context,
+    digest: str = typer.Option(..., "--digest", help="Artifact digest (sha256:...)."),
+    scheme: str = typer.Option("mgtls", "--scheme", help="Signature scheme (mgtls|ad_hoc)."),
+) -> None:
+    """Sign a digest using DEVENV_SIGNING_IDENTITY (never pass the secret on the CLI)."""
+    _run(ctx, "trust.sign", {"digest": digest, "scheme": scheme})
+
+
+@trust_app.command("verify")
+def trust_verify_cmd(
+    ctx: typer.Context,
+    digest: str = typer.Option(..., "--digest", help="Artifact digest (sha256:...)."),
+    scheme: str = typer.Option(..., "--scheme", help="Signature scheme (mgtls|ad_hoc)."),
+    value: str = typer.Option(..., "--value", help="Detached signature value (hex)."),
+) -> None:
+    _run(ctx, "trust.verify", {"digest": digest, "scheme": scheme, "value": value})
+
+
+@lab_app.command("catalog")
+def lab_catalog_cmd(
+    ctx: typer.Context,
+    base_url: str | None = typer.Option(
+        None,
+        "--base-url",
+        help="Optional public HTTP base for connection hints (no trailing slash).",
+    ),
+) -> None:
+    args: dict[str, Any] = {}
+    if base_url is not None:
+        args["base_url"] = base_url
+    _run(ctx, "lab.catalog", args)
+
+
+@lab_app.command("catalog-get")
+def lab_catalog_get_cmd(
+    ctx: typer.Context,
+    entry_id: str = typer.Argument(..., help="Catalog entry id (e.g. devenv.mcp.stdio)."),
+    base_url: str | None = typer.Option(
+        None,
+        "--base-url",
+        help="Optional public HTTP base for connection hints (no trailing slash).",
+    ),
+) -> None:
+    args: dict[str, Any] = {"entry_id": entry_id}
+    if base_url is not None:
+        args["base_url"] = base_url
+    _run(ctx, "lab.catalog_get", args)
 
 
 def main() -> None:

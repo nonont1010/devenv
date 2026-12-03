@@ -38,7 +38,7 @@ Stages are discovered from `tests/<tier>/test_*.py` for tiers `smoke unit integr
 | `contract` | `tests/contract/` | Driver contracts, surface parity, HTTP surface, provision surface | No |
 | `security` | `tests/security/` | Literal-secret rejection, MCP auth gate, path confinement, repo scan for secrets/hostnames | No |
 | `torture` | `tests/torture/` | Failure injection: Docker down, guest SSH failure | No |
-| `system` | *(none yet)* | Planned opt-in live lab matrix | Yes — **not built** |
+| `system` | `tests/system/` | Reference matrix digests (dry-run), BSD ready handle, k8s dry-run; live cells opt-in via `DEVENV_SYSTEM=1` | Offline dry-run always; live needs lab |
 | `perf`, `stress` | *(none yet)* | Reserved names | — |
 
 Tests use fakes (`FakeRunner`, `FakeDocker`, injected `_which`, injected provisioner `_runner`) and the fictional fixture `tests/fixtures/lab.local.yaml`, so no hypervisor, SSH host, or personal inventory is required.
@@ -85,7 +85,7 @@ Note: the printed line summarizes **all** stages recorded in `target/verify/summ
 
 ## Skips are visible
 
-Stages run `pytest -q -rs`, so every skip and its reason lands in `target/verify/<stage>/log`. Skips are **not** passes. Expected skips today come from the scaffold-driver exemptions in the contract suites (e.g. "scaffold: full lifecycle not required") and optional dependencies/daemons (Docker daemon, `starlette`/`httpx`).
+Stages run `pytest -q -rs`, so every skip and its reason lands in `target/verify/<stage>/log`. Skips are **not** passes. Expected skips today come from the scaffold-driver exemptions in the contract suites (e.g. "scaffold: full lifecycle not required"), optional dependencies/daemons (Docker daemon, `starlette`/`httpx`), and system-tier live paths that require `DEVENV_SYSTEM=1` / lab tools.
 
 ```bash
 uv run pytest tests -q -rs | tail -12
@@ -95,7 +95,7 @@ uv run pytest tests -q -rs | tail -12
 
 - No live VM, Kubernetes, Proxmox, Parallels, or Tart execution — drivers are exercised with injected runners.
 - No real remote SSH provisioning in CI; the SSH runner is covered through fakes and failure-mapping tests.
-- No `tests/system/` tier yet (planned live matrix).
+- Live system cells (real BSD boot, live cluster) are opt-in (`DEVENV_SYSTEM=1`); offline dry-run paths always run under `tests/system/`.
 - The TUI has unit smoke tests only (interactive I/O).
 
 See [EVIDENCE](EVIDENCE.md) for how these limits affect what the docs may claim.

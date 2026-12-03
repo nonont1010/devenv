@@ -44,7 +44,7 @@ Be direct about scope — this prevents the most common misreading.
 - **Not a replacement for Ansible or Terraform.** It does not converge arbitrary fleet state, manage inventories of services, or own cloud accounts. `provision host` installs a small dev-toolchain set, nothing more.
 - **Not iacforge.** `iacforge` describes *declarative stacks*; `devenv` can name `iacforge` as an orchestrator (**beta** driver, passthrough to its CLI) but does not re-implement it. If you want declarative infrastructure, use the substrate; if you want one place to ask "what can run where," use `devenv`.
 - **Not a hypervisor or VM manager.** VM drivers shell out to sibling tools (`lin-devvm`, `win-devvm`, `parallels`, `tart`, …) through an injectable runner.
-- **Not a full CI system.** `devenv pipeline run` can gate stages on `scripts/verify.sh` **PASS**, but there is no general `build`/`test` product or artifact registry yet (see [maturity](#maturity-at-a-glance)).
+- **Not a full CI system.** `devenv pipeline run` can gate stages on `scripts/verify.sh` **PASS**, and a **local FS** artifact registry supports `publish`/`pull`, but there is no general standalone `build`/`test` product or remote Nexus/OCI registry yet (see [maturity](#maturity-at-a-glance)).
 - **Not a multi-user service.** HTTP/MCP are local-only, unauthenticated by default (optional token gate for MCP).
 
 ## Core tenets
@@ -74,10 +74,15 @@ Be direct about scope — this prevents the most common misreading.
 | CLI / MCP / HTTP parity | **Built** | Contract-tested for 7 read-only cases (see [EVIDENCE](EVIDENCE.md)) |
 | TUI, web UI | **Built (basic)** | TUI has unit smoke tests only; web is a thin client |
 | Pipeline runner (`pipeline run|status`) | **Built** | Verify-gated stages; see [pipelines](user/pipelines.md) |
+| Artifact registry (`registry publish|pull`) | **Built (local FS)** | State under `target/devenv/registry/`; [user/registry](user/registry.md); [ADR 0002](../spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md) |
+| Lab discovery catalog (option C) | **Built** | `devenv-lab-catalog` / `devenv_lab_catalog*`; loopback optional auth; LAN requires `DEVENV_LAB_TOKEN`; [user/lab-discovery](user/lab-discovery.md); [ADR 0003](../spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md) |
+| Full LAN MCP (option B) | **Planned** | Authenticated `devenv.mcp.lan`; full `COMMANDS` over LAN |
+| Remote Nexus / OCI registry backend | **Planned** | Same commands; later driver |
 | `build`, `test` as standalone commands | **Planned** | |
-| Artifact registry | **Planned** | |
-| `mgtls` trust integration | **Planned** | Only a tooling-root env var is reserved |
-| Live system matrix (`--tier system`) | **Planned** | `verify.sh` knows the tier name; no `tests/system/` yet |
+| `mgtls` trust (`trust doctor|sign|verify`) | **Built** | Env-injected `DEVENV_SIGNING_IDENTITY`; [user/trust](user/trust.md) |
+| Live system matrix (`--tier system`) | **Built** | Offline dry-run + opt-in live (`DEVENV_SYSTEM=1`); TC-23–TC-25 |
+| Local bootstrap checklist | **Built** | `config/devenv.local.yaml.example`; [bootstrap](user/bootstrap.md) |
+| As-built closeout (Tasks 0–14) | **Built** | [as-built](../spec/01-software-dev-environment/as-built.md) |
 
 > Some older pages under [`user/`](user/quickstart.md) and [`architecture/`](architecture/overview.md) describe the *target* design, including planned commands. When they disagree with this table, this table and the [user manual](usermanual/README.md) win.
 
@@ -92,10 +97,11 @@ Be direct about scope — this prevents the most common misreading.
 | Personal inventory leaks into public docs/config | Abstract `host_types` in committed config; local overlay is gitignored | Human review still needed for new docs |
 | Path traversal during deploy | `local_fs` jails writes under the workdir; `PathConfinementError` maps to `invalid_input` (`tests/security/test_path_confine.py`) | Other drivers rely on their substrate tool |
 | Exposed HTTP / MCP surface | `devenv-serve` binds `127.0.0.1`, `TrustedHostMiddleware`, loopback-only CORS, JSON-only `POST`; MCP is stdio, optional `DEVENV_MCP_REQUIRE_AUTH=1` token gate | **No authentication on HTTP.** Never bind it to a routable interface |
+| Lab catalog off-loopback | Catalog HTTP may bind beyond loopback only with `DEVENV_LAB_TOKEN` (Bearer); loopback stays token-optional | Token theft / weak lab network trust — treat the token like other lab secrets |
 | Remote host compromise via provisioning | Installers run as argv lists over `ssh -o BatchMode=yes`; `sudo -n` only; no password prompts | `provision host` pipes upstream installers (`rustup`, `uv`, `goose`) to a shell — trust those upstreams |
 | Supply chain of substrate tools | Not addressed | Trust the sibling tools you install |
 
-Out of scope: multi-tenant isolation, remote unauthenticated access, secret storage/rotation, and PKI (`mgtls` integration is planned, not built).
+Out of scope: multi-tenant isolation, remote unauthenticated access, secret storage/rotation, and full CA issuance (devenv wraps `mgtls` for digest sign/verify + doctor; PKI remains in `mgtls`).
 
 ## Provenance of claims
 

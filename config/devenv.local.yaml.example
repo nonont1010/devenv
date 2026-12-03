@@ -1,0 +1,52 @@
+# Example local inventory — copy to config/devenv.local.yaml (gitignored) and edit.
+# All hosts / paths below are FICTIONAL (RFC 2606 .invalid). Never commit the real file.
+apiVersion: devenv/v1
+kind: LabConfigLocal
+metadata:
+  name: example-lab
+
+spec:
+  hosts:
+    - id: apple-ws-01
+      host_type: apple_silicon_workstation
+      display_name: Example Apple Workstation
+      os_name: macOS
+      ram_gib: 48
+      cpu_threads: 12
+      reach:
+        ssh: local
+      labels:
+        note: fictional-example
+
+    - id: linux-farm-01
+      host_type: linux_x86_vm_farm
+      display_name: Example Linux VM Farm
+      os_name: Ubuntu
+      ram_gib: 128
+      cpu_threads: 32
+      reach:
+        ssh: local
+
+    - id: linux-rolling-01
+      host_type: linux_rolling_workstation
+      display_name: Example Rolling Linux
+      os_name: Rolling
+      reach:
+        ssh: rolling.example.invalid
+
+    - id: proxmox-01
+      host_type: proxmox_control_plane
+      display_name: Example Control Plane
+      os_name: Proxmox VE
+      ram_gib: 64
+      cpu_threads: 16
+      reach:
+        ssh: proxmox.example.invalid
+
+  # Optional: absolute or ~/ paths to substrate checkouts (override tooling.path_env values)
+  tooling_paths:
+    cvm: ~/src/example/cvm
+    lin_devvm: ~/src/example/lin-devvm
+    win_devvm: ~/src/example/win-devvm
+    iacforge: ~/src/example/iacforge
+    mgtls: ~/src/example/mgtls

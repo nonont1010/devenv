@@ -1,6 +1,6 @@
 # System Overview
 
-> **Status note:** This page documents the full design. Not yet built: `build`, `test`, `registry`, `manage logs|exec`, guest `ssh/provision` commands, keychain/vault secret resolution, `mgtls` trust, and the live system tier. Pipeline runner is built — [pipelines](../user/pipelines.md). `deploy`/`manage` dispatch only to `local_fs`. See [Architecture → as-built vs planned](../architecture.md#as-built-vs-planned).
+> **Status note:** This page documents the full design. Local FS registry is built — [registry](../user/registry.md); remote Nexus/OCI planned. Trust via mgtls is built — [trust](../user/trust.md). Live system matrix is built (`tests/system/`, opt-in live via `DEVENV_SYSTEM=1`). Not yet built: `build`, `test`, `manage logs|exec`, guest `ssh/provision` commands, keychain/vault secret resolution. Pipeline runner is built — [pipelines](../user/pipelines.md). `deploy`/`manage` dispatch only to `local_fs`. See [Architecture → as-built vs planned](../architecture.md#as-built-vs-planned).
 
 `devenv` is a **facade control plane** for multi-architecture, multi-OS software development environments. It provides one consistent command surface (CLI, JSON automation, MCP) over an existing ecosystem of specialized infrastructure tools, abstracting physical machines into portable **host types** and scheduling workloads by **capacity profile**.
 
