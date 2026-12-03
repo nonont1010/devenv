@@ -95,12 +95,14 @@ Where secrets are consumed today: the `kubernetes` driver reads the kubeconfig p
 
 | Variable | Role |
 |---|---|
-| `GITHUB_TOKEN` / `GH_TOKEN`, `DEVENV_REGISTRY_TOKEN`, `DEVENV_SIGNING_IDENTITY` | Declared secret refs (reserved for future stages) |
+| `GITHUB_TOKEN` / `GH_TOKEN`, `DEVENV_REGISTRY_TOKEN` | Declared secret refs |
+| `DEVENV_SIGNING_IDENTITY` | Required for `trust sign` / `trust verify` ([trust](../user/trust.md)) |
 | `DEVENV_SSH_KEY_PATH` | SSH identity for remote `provision host` |
 | `DEVENV_KUBECONFIG` | Kubeconfig path for the `kubernetes` driver |
 | `DEVENV_CVM_ROOT`, `DEVENV_IACFORGE_ROOT` | `cvm` / `iacforge` checkouts or binaries |
 | `DEVENV_LIN_DEVVM_ROOT`, `DEVENV_WIN_DEVVM_ROOT` | `lin-devvm` / `win-devvm` script roots |
-| `DEVENV_GHA_VM_RUNNERS_ROOT`, `DEVENV_BUILD_TOOLING_ROOT`, `DEVENV_MGTLS_ROOT` | Declared tooling roots (unused so far) |
+| `DEVENV_GHA_VM_RUNNERS_ROOT`, `DEVENV_BUILD_TOOLING_ROOT` | Declared tooling roots (unused so far) |
+| `DEVENV_MGTLS_ROOT` | `mgtls` binary/checkout for trust surfaces |
 | `DEVENV_CONTRACTS_DIR` | Override schema directory |
 | `DEVENV_MCP_REQUIRE_AUTH`, `DEVENV_MCP_TOKEN` | MCP auth gate ([chapter 6](06-surfaces-cli-mcp-tui-web.md#mcp)) |
 

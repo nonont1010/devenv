@@ -107,7 +107,12 @@ Snapshot at time of writing — orchestrators: `local_fs` stable; `docker kubern
 | Live hypervisor / VM / Kubernetes / Proxmox runs | Beta and scaffold drivers must not be described as production-ready |
 | Remote `hosts probe` | Docs state probes check the invoking machine's `PATH` only |
 | Live SSH provisioning in CI | `provision host` is "built, fake-tested"; run `--dry-run` first on your hosts |
-| Artifact registry, `mgtls`, `tests/system/` | Documented as **Planned**, never as available |
+| Remote Nexus/OCI registry | Documented as **Planned**, never as available |
+| `mgtls` trust | **Built** — `trust doctor|sign|verify`; see [user/trust](user/trust.md) |
+| Live system matrix | **Built** — `tests/system/` TC-23–25; live cells require `DEVENV_SYSTEM=1` |
+| Local bootstrap | **Built** — example + checklist; real `devenv.local.yaml` uncommitted |
+| As-built (Tasks 0–14) | **Built** — [as-built](../spec/01-software-dev-environment/as-built.md) |
+| Local FS artifact registry | **Built** — `target/devenv/registry/`; [user/registry](user/registry.md); [ADR 0002](../spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md) |
 | Pipeline runner | **Built** — unit + integration tests; verify **PASS** gate (TC-06) |
 | Security beyond the listed tests | Threat model in [purpose.md](purpose.md#threat-model) lists residual risk |
 

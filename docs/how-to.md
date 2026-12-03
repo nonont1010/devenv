@@ -19,6 +19,8 @@ Run from the repo root. Prefix with `uv run` unless the virtualenv is active.
 - [Use devenv from an agent (MCP) or HTTP](#use-devenv-from-an-agent-mcp-or-http)
 - [Ask where a task would be placed](#ask-where-a-task-would-be-placed)
 - [Run the verification gate](#run-the-verification-gate)
+- [Publish and pull artifacts (local FS registry)](#publish-and-pull-artifacts-local-fs-registry)
+- [Trust doctor / sign / verify (mgtls)](#trust-doctor--sign--verify-mgtls)
 - [Not available yet](#not-available-yet)
 
 ## Set a shorthand
@@ -204,6 +206,25 @@ Output is exactly one line, `PASS 30/30 12s` or `FAIL 1/30: unit:test_x -> targe
 
 ![verify gate](assets/examples/verify-gate.svg)
 
+## Publish and pull artifacts (local FS registry)
+
+```bash
+$D registry publish /tmp/devenv-demo.txt --name demo --version 1.0.0
+$D registry pull demo --dest /tmp/demo-out --version 1.0.0
+```
+
+State lives under `target/devenv/registry/` (blobs + refs). Token optional for local FS unless `require_token`. Full guide: [user/registry](user/registry.md). Remote Nexus/OCI is planned ([ADR 0002](../spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md)).
+
+## Trust doctor / sign / verify (mgtls)
+
+```bash
+# Requires DEVENV_MGTLS_ROOT (or mgtls on PATH) and DEVENV_SIGNING_IDENTITY for sign/verify
+$D trust doctor
+$D trust sign --digest sha256:$(printf 'x' | sha256sum | awk '{print $1}') --scheme ad_hoc
+```
+
+Full guide: [user/trust](user/trust.md). Aggregate `doctor` also reports a soft `trust` section.
+
 ## Not available yet
 
-These appear in older design pages but are **not** CLI commands today: `devenv build`, `devenv test`, `devenv registry`, `devenv manage logs|exec`, `devenv guests provision|ssh`. Do not script against them. Pipeline: [pipelines](user/pipelines.md). Status: [Purpose → maturity](purpose.md#maturity-at-a-glance).
+These appear in older design pages but are **not** CLI commands today: `devenv build`, `devenv test`, `devenv manage logs|exec`, `devenv guests provision|ssh`. Do not script against them. Pipeline: [pipelines](user/pipelines.md). Local FS registry: [registry](user/registry.md). Trust: [trust](user/trust.md). Status: [Purpose → maturity](purpose.md#maturity-at-a-glance).

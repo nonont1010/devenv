@@ -6,8 +6,9 @@ stdio loop (initialize, ping, tools/list, tools/call) without the ``mcp`` packag
 
 Authz
 -----
-* Literal ``token`` / ``password`` argument values are rejected by core dispatch
-  (``authz`` envelope); pass ``token_env`` (an env var *name*) instead.
+* Literal ``token`` / ``password`` / ``signing_identity`` argument values are rejected by
+  core dispatch (``authz`` envelope); pass ``token_env`` (an env var *name*) or set
+  ``DEVENV_SIGNING_IDENTITY`` in the environment instead.
 * Remote unauthenticated MCP is OUT OF SCOPE. The stdio transport is local-only.
   An optional auth gate exists: with ``DEVENV_MCP_REQUIRE_AUTH=1`` every call must
   carry ``auth_token_env`` naming an environment variable whose value equals
@@ -124,6 +125,64 @@ _TOOLS: dict[str, tuple[str, str, dict]] = {
         "pipeline.status",
         "Read last pipeline run state by metadata.name.",
         _schema({"name": _STR, "workdir": _STR}, ["name"]),
+    ),
+    "devenv_registry_publish": (
+        "registry.publish",
+        "Publish a local file into the artifact registry.",
+        _schema(
+            {
+                "path": _STR,
+                "name": _STR,
+                "version": _STR,
+                "kind": _STR,
+                "platform": _STR,
+                "root": _STR,
+                "require_token": {"type": "boolean"},
+                "token_env": _STR,
+            },
+            ["path", "name", "version"],
+        ),
+    ),
+    "devenv_registry_pull": (
+        "registry.pull",
+        "Pull an artifact from the registry to a destination path.",
+        _schema(
+            {
+                "name": _STR,
+                "dest": _STR,
+                "version": _STR,
+                "digest": _STR,
+                "root": _STR,
+                "require_token": {"type": "boolean"},
+                "token_env": _STR,
+            },
+            ["name", "dest"],
+        ),
+    ),
+    "devenv_trust_doctor": (
+        "trust.doctor",
+        "Smoke-check mgtls binary (DEVENV_MGTLS_ROOT/PATH) and signing identity env.",
+        _schema(),
+    ),
+    "devenv_trust_sign": (
+        "trust.sign",
+        "Sign an artifact digest using DEVENV_SIGNING_IDENTITY (env-injected).",
+        _schema({"digest": _STR, "scheme": _STR}, ["digest"]),
+    ),
+    "devenv_trust_verify": (
+        "trust.verify",
+        "Verify a detached digest signature against DEVENV_SIGNING_IDENTITY.",
+        _schema({"digest": _STR, "scheme": _STR, "value": _STR}, ["digest", "scheme", "value"]),
+    ),
+    "devenv_lab_catalog": (
+        "lab.catalog",
+        "List lab discovery catalog entries (ADR 0003). Optional base_url for HTTP hints.",
+        _schema({"base_url": _STR}),
+    ),
+    "devenv_lab_catalog_get": (
+        "lab.catalog_get",
+        "Get one lab catalog entry by id.",
+        _schema({"entry_id": _STR, "base_url": _STR}, ["entry_id"]),
     ),
 }
 

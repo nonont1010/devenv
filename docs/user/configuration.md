@@ -30,7 +30,7 @@ flowchart TB
 | File / Source | Committed to Git? | Purpose | Behavior When Missing |
 |---|---|---|---|
 | `config/devenv.yaml` | **Yes** | Shared `host_types`, seed `targets`, `capacity` catalog, `task_profiles`, `secret_refs` (names only), logical `tooling` refs, and security `policy` | Fatal config load error |
-| `config/devenv.local.yaml` | **No** (`.gitignore`) | Concrete `hosts` array (`HostRecord`), SSH targets, RAM/CPU pools, local checkout paths, optional cloud SKU overrides | `devenv doctor` warns; offline unit/smoke tests run using `tests/fixtures/` |
+| `config/devenv.local.yaml` | **No** (`.gitignore`) | Concrete `hosts` array (`HostRecord`), SSH targets, RAM/CPU pools, local checkout paths, optional cloud SKU overrides | `devenv doctor` warns; start from [`devenv.local.yaml.example`](../../config/devenv.local.yaml.example); offline tests use `tests/fixtures/` |
 | `.env` / shell exports | **No** (`.gitignore`) | Runtime values for env vars declared in `secret_refs` and `tooling` | Commands needing a missing secret return typed `authz` or `missing_tool` |
 | `.env.example` | **Yes** | Empty placeholder template documenting all expected environment variable names | Reference template only |
 

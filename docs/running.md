@@ -108,7 +108,7 @@ devenv [--json] [--root DIR] [--local FILE] COMMAND ...
 | `devenv manage destroy` | same handle options, plus `--force` | Idempotent |
 | `devenv provision host` | `--host ID` (required), `--stack a,b,c`, `--dry-run`, `--force` | Linux hosts only |
 
-Not in the CLI (despite appearing in older design docs): `build`, `test`, `registry`, `manage logs`, `manage exec`, `guests provision/ssh/...`. Pipeline is available: [pipelines](user/pipelines.md). See [Purpose → maturity](purpose.md#maturity-at-a-glance).
+Not in the CLI (despite appearing in older design docs): `build`, `test`, `manage logs`, `manage exec`, `guests provision/ssh/...`. Pipeline and local FS registry are available: [pipelines](user/pipelines.md), [registry](user/registry.md). Remote Nexus/OCI is planned. See [Purpose → maturity](purpose.md#maturity-at-a-glance).
 
 ## MCP server
 
@@ -199,7 +199,8 @@ Names are declared in `config/devenv.yaml`; values live only in your shell or `.
 | `DEVENV_SIGNING_IDENTITY` | Optional signing identity |
 | `DEVENV_CVM_ROOT`, `DEVENV_IACFORGE_ROOT` | `cvm` / `iacforge` drivers |
 | `DEVENV_LIN_DEVVM_ROOT`, `DEVENV_WIN_DEVVM_ROOT` | `libvirt`, `parallels`, `qemu_bsd` drivers and BSD/Windows guests |
-| `DEVENV_GHA_VM_RUNNERS_ROOT`, `DEVENV_BUILD_TOOLING_ROOT`, `DEVENV_MGTLS_ROOT` | Reserved tooling roots (declared in config; no code path uses them yet) |
+| `DEVENV_GHA_VM_RUNNERS_ROOT`, `DEVENV_BUILD_TOOLING_ROOT` | Reserved tooling roots (declared in config; unused so far) |
+| `DEVENV_MGTLS_ROOT` | `mgtls` binary or checkout for `trust doctor|sign|verify` |
 | `DEVENV_CONTRACTS_DIR` | Override location of the JSON Schemas (default: `spec/.../contracts`) |
 | `DEVENV_MCP_REQUIRE_AUTH`, `DEVENV_MCP_TOKEN` | MCP auth gate |
 

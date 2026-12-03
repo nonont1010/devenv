@@ -94,7 +94,7 @@ More: [TESTING](../TESTING.md).
 No. `devenv` is a placement and uniform-surface layer. It can call `iacforge` through a (beta) driver, and `provision host` installs only a small dev toolchain. See [Purpose](../purpose.md#what-devenv-is-not).
 
 **Can I run `devenv build`, `devenv test`, or a pipeline?**
-`devenv pipeline run|status` is available (verify-gated stages — [pipelines](../user/pipelines.md)). Standalone `build`/`test` and the artifact registry are still planned.
+`devenv pipeline run|status` is available (verify-gated stages — [pipelines](../user/pipelines.md)). Local FS `registry publish|pull` is built ([registry](../user/registry.md)); remote Nexus/OCI and standalone `build`/`test` are still planned.
 
 **Why can I only deploy through `local_fs`?**
 `dispatch` currently wires `deploy`/`manage` to that driver. The other nine drivers implement the contract and are tested with fakes, but are not routed yet.

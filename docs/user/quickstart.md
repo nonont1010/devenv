@@ -1,6 +1,6 @@
 # Operator Quickstart
 
-> **Status note:** This page describes the target workflow. Built today: `hosts`, `targets`, `orchestrators`, `guests`, `doctor`, `deploy` and `manage status|destroy` (`local_fs` only), `provision host`, and `pipeline run|status`. `devenv build`, `devenv test`, and `manage logs|exec` are **planned, not in the CLI**. For verified commands see the [user manual](../usermanual/README.md) and [How-to](../how-to.md); [Purpose → maturity](../purpose.md#maturity-at-a-glance) is authoritative.
+> **Status note:** This page describes the target workflow. Built today: `hosts`, `targets`, `orchestrators`, `guests`, `doctor`, `deploy` and `manage status|destroy` (`local_fs` only), `provision host`, `pipeline run|status`, and local FS `registry publish|pull`. `devenv build`, `devenv test`, `manage logs|exec`, and remote Nexus/OCI registry are **planned**. For verified commands see the [user manual](../usermanual/README.md) and [How-to](../how-to.md); [Purpose → maturity](../purpose.md#maturity-at-a-glance) is authoritative.
 
 This guide walks through bringing up `devenv` on a local lab using abstract **`host_types`**. Concrete hostnames, SSH aliases, and checkout paths live only in your local gitignored `config/devenv.local.yaml`.
 
@@ -30,7 +30,7 @@ flowchart LR
 
 ## 2. Create Your Local Inventory Overlay
 
-Create `config/devenv.local.yaml` (already listed in `.gitignore` — never force-add it to git) to bind your concrete machines to `host_types`:
+Copy `config/devenv.local.yaml.example` → `config/devenv.local.yaml` (gitignored — never force-add) and edit to bind your concrete machines to `host_types`. Full checklist: [bootstrap](bootstrap.md). Example shape:
 
 ```yaml
 apiVersion: devenv/v1
@@ -233,7 +233,7 @@ scripts/verify.sh --quick
 # Full offline verification tiers
 scripts/verify.sh --tier smoke,unit,integration,contract,security
 
-# Live lab system matrix: planned (no tests/system/ tier yet)
+# Live lab system matrix (opt-in): DEVENV_SYSTEM=1 scripts/verify.sh --tier system
 ```
 
 ## Next Steps
