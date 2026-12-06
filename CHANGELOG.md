@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [v0.1.0] - 2026-12-06
+
+First tagged release of the devenv control plane (facade over host/VM/K8s orchestration).
+
+### Added
+
+- CLI and MCP surfaces for lab operations (dispatch, status, provision paths)
+- Local artifact registry (filesystem store) with CLI/MCP contracts and authz tests
+- Trust / mgtls HMAC identity helpers for signed lab requests
+- Lab discovery catalog (option C): loopback HTTP/MCP catalog; Bearer token for off-loopback
+- Bootstrap path via `config/devenv.local.yaml.example` and host-bootstrap checklist
+- System reference matrix tests (TC-23–25) gated by `DEVENV_SYSTEM=1`
+- Pipeline runner wiring and iacforge ADR
+- Neon-grid docs suite, brand kit, GitHub Pages docs hub with in-page Markdown viewer
+- ADRs for artifact registry backend and lab discovery MCP
+
+### Security
+
+- Registry and trust surfaces covered by dedicated authz tests
+- Lab catalog requires `DEVENV_LAB_TOKEN` when not bound to loopback
+
+### Documentation
+
+- User guides for bootstrap, registry, trust, and lab discovery
+- As-built, architecture, testing, and handoff docs aligned to milestone closeout
