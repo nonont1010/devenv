@@ -1,6 +1,6 @@
 # Architecture Diagrams (C4 & Data Model)
 
-> **Status note:** This page documents the full design. Not yet built: `build`, `test`, `registry`, `manage logs|exec`, guest `ssh/provision` commands, keychain/vault secret resolution, `mgtls` trust, and the live system tier. Pipeline runner is built — [pipelines](../user/pipelines.md). `deploy`/`manage` dispatch only to `local_fs`. See [Architecture → as-built vs planned](../architecture.md#as-built-vs-planned).
+> **Status note:** This page documents the full design. Local FS registry is built — [registry](../user/registry.md); remote Nexus/OCI planned. Trust via mgtls is built — [trust](../user/trust.md). Live system matrix is built (`tests/system/`, opt-in live via `DEVENV_SYSTEM=1`). Not yet built: `build`, `test`, `manage logs|exec`, guest `ssh/provision` commands, keychain/vault secret resolution. Pipeline runner is built — [pipelines](../user/pipelines.md). `deploy`/`manage` dispatch only to `local_fs`. See [Architecture → as-built vs planned](../architecture.md#as-built-vs-planned).
 
 This document provides C4-style system diagrams, abstract lab topology, and the core entity-relationship model for `devenv`. All diagrams use abstract `host_types` and never embed personal hostnames, real IP addresses, or secrets.
 

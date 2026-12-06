@@ -29,7 +29,8 @@ Every devenv capability is one core command; adapters are thin.
 | `manage status\|logs\|exec\|destroy` | Day-2 |
 | `pipeline run\|status` | Full PipelineSpec |
 | `registry publish\|pull` | Artifact store |
-| `doctor` | Aggregate readiness |
+| `trust doctor\|sign\|verify` | mgtls trust smoke + env-injected digest signatures |
+| `doctor` | Aggregate readiness (includes soft trust section) |
 | `provision host` | Install/configure host dev stack (Task 1b) |
 
 ## Exclusions (explicit)

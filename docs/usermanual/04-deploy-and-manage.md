@@ -96,7 +96,7 @@ $D manage destroy --handle-json "$H" --force
 
 ## Artifacts
 
-For `file` artifacts (the default `--kind`) the CLI hashes the file for you and requires it to exist locally; a missing file or an `oci://…` URI with the default kind exits `2`. For other kinds (`--kind oci`, …) you must pass `--digest sha256:…`. Fetching from a registry is **planned**, not built — non-file artifacts are accepted as metadata only and no driver reachable through `deploy` pulls them.
+For `file` artifacts (the default `--kind`) the CLI hashes the file for you and requires it to exist locally; a missing file or an `oci://…` URI with the default kind exits `2`. For other kinds (`--kind oci`, …) you must pass `--digest sha256:…`. Local FS registry publish/pull is built ([registry](../user/registry.md)); remote OCI fetch via `deploy` is still planned — non-file artifacts remain metadata-only for deploy today.
 
 ## Drivers and maturity
 
@@ -128,4 +128,4 @@ $D --json guests list | jq -r '.data.guests[] | [.name,.maturity] | @tsv'
 
 ## Not available yet
 
-`devenv build`, `devenv test`, `devenv registry publish|pull`, `manage logs|exec`. Pipeline runner is separate: [pipelines](../user/pipelines.md).
+`devenv build`, `devenv test`, `manage logs|exec`. Local FS registry: [registry](../user/registry.md). Pipeline runner: [pipelines](../user/pipelines.md). Remote Nexus/OCI planned.

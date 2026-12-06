@@ -1,27 +1,23 @@
 ---
-status: IN PROGRESS — needs resume
-next: Task 10 artifact registry (`publish`/`pull`); then trust/mgtls (11), live system (12)
+status: COMPLETE — Tasks 0–14 closed; lab discovery C built
+next: optional follow-up — full LAN MCP (option B); also remote registry, build/test, non-local_fs deploy
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
-# Checkpoint — devenv — 2026-11-28
+# Checkpoint — devenv — 2026-11-29
 
-**Docs suite:** Root [`README.md`](../README.md) landed as the documentation front door; operator/architecture content unchanged under `docs/`.
+**Status:** COMPLETE — Tasks 0–14 closed for this milestone. Lab discovery (**C**) built; next optional = LAN full MCP (**B**).
 
-**Status:** IN PROGRESS — needs resume (Tasks 0–9 + 1b/8b done)
+## Done
 
-## Done (with evidence)
+- Tasks 0–12: control plane through system matrix.
+- Task 13: local bootstrap example + checklist + tests.
+- Task 14: as-built closeout.
+- Lab discovery catalog (ADR 0003 / option C): [`docs/user/lab-discovery.md`](user/lab-discovery.md).
+- Full handoff: [`docs/HANDOFF.md`](HANDOFF.md).
+- As-built: [`spec/01-software-dev-environment/as-built.md`](../spec/01-software-dev-environment/as-built.md).
+- Verify: `PASS 46/46` (`smoke,unit,integration,contract,security,system`).
 
-- Tasks 0–8 complete. Full handoff: [`docs/HANDOFF.md`](HANDOFF.md).
-- Orchestrators: 10 drivers under `src/devenv/orchestrators/`.
-- Guests: 7 drivers under `src/devenv/guests/`.
-- Surfaces: `dispatch.py`, `surfaces/cli.py`, `surfaces/mcp_server.py`, `tests/contract/test_surface_parity.py` (TC-22).
-- Task 1b: provisioner surfaces wired; core in `src/devenv/provision/`; `tests/contract/test_provision_surface.py`.
-- UI surfaces (8b): `surfaces/tui.py`, `surfaces/http_api.py`, `web/`, `test_http_surface.py`.
-- Task 9: `src/devenv/pipeline/`, `pipelines/devenv-self.yaml`, ADR 0001 iacforge boundary.
-- `scripts/verify.sh --tier smoke,unit,integration,contract,security` → `PASS 35/35`.
+## Optional next
 
-## Next steps
-
-1. **Task 10** artifact registry (`publish`/`pull`).
-2. Then trust/mgtls (11), live system matrix (12).
+**Full LAN MCP (option B)** — authenticated `devenv.mcp.lan`, full `COMMANDS`. Also: remote Nexus/OCI registry; standalone `build`/`test`; expand `deploy`/`manage` beyond `local_fs`.

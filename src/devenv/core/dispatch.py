@@ -26,7 +26,7 @@ from .targets import build_targets, targets_list_envelope
 __all__ = ["Command", "dispatch", "COMMANDS"]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_SECRET_FLAGS = ("token", "password")
+_SECRET_FLAGS = ("token", "password", "signing_identity")
 _DEFAULT_ORCH = "local_fs"
 
 
@@ -149,12 +149,20 @@ def _hosts_doctor(c: _Ctx) -> dict:
 
 
 def _doctor(c: _Ctx) -> dict:
+    from ..trust import doctor as trust_doctor
+
     started = utc_now_iso()
     cfg = c.cfg()
     which = _which(c)
     reports = [run_doctor(h, which=which) for h in build_hosts(cfg).list()]
-    data = {"hosts": [r.to_dict() for r in reports], "ok": all(r.ok for r in reports)}
-    return ok_envelope("doctor", data, started_at=started, warnings=cfg.warnings)
+    trust = trust_doctor(which=which)
+    warnings = list(cfg.warnings) + list(trust.warnings)
+    data = {
+        "hosts": [r.to_dict() for r in reports],
+        "trust": trust.to_dict(),
+        "ok": all(r.ok for r in reports),
+    }
+    return ok_envelope("doctor", data, started_at=started, warnings=warnings)
 
 
 def _orchestrators_list(c: _Ctx) -> dict:
@@ -390,6 +398,173 @@ def _pipeline_status(c: _Ctx) -> dict:
     )
 
 
+def _opt_path(args: Mapping[str, Any], key: str) -> Path | None:
+    raw = args.get(key)
+    if raw is None:
+        return None
+    if not isinstance(raw, str) or not raw:
+        raise _bad(f"missing or invalid argument: {key}", key)
+    return Path(raw).expanduser()
+
+
+def _opt_str(args: Mapping[str, Any], key: str) -> str | None:
+    raw = args.get(key)
+    if raw is None:
+        return None
+    if not isinstance(raw, str) or not raw:
+        raise _bad(f"missing or invalid argument: {key}", key)
+    return raw
+
+
+def _registry_publish(c: _Ctx) -> dict:
+    from ..registry import publish
+
+    started = utc_now_iso()
+    path = Path(_req_str(c.args, "path")).expanduser()
+    if not path.is_file():
+        raise _bad(f"source file not found: {path}", "path")
+    name = _req_str(c.args, "name")
+    version = _req_str(c.args, "version")
+    kind = c.args.get("kind") or "file"
+    if not isinstance(kind, str) or not kind:
+        raise _bad("kind must be a non-empty string", "kind")
+    platform = _opt_str(c.args, "platform")
+    root = _opt_path(c.args, "root")
+    token_env = c.args.get("token_env") or "DEVENV_REGISTRY_TOKEN"
+    if not isinstance(token_env, str) or not token_env:
+        raise _bad("token_env must be a non-empty string", "token_env")
+    record = publish(
+        src=path,
+        name=name,
+        version=version,
+        kind=kind,
+        platform=platform,
+        root=root,
+        repo_root=c.root,
+        require_token=bool(c.args.get("require_token", False)),
+        token_env=token_env,
+    )
+    return ok_envelope(
+        "registry publish",
+        record.to_dict(),
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+
+
+def _registry_pull(c: _Ctx) -> dict:
+    from ..registry import pull
+
+    started = utc_now_iso()
+    name = _req_str(c.args, "name")
+    dest = Path(_req_str(c.args, "dest")).expanduser()
+    version = _opt_str(c.args, "version")
+    digest = _opt_str(c.args, "digest")
+    root = _opt_path(c.args, "root")
+    token_env = c.args.get("token_env") or "DEVENV_REGISTRY_TOKEN"
+    if not isinstance(token_env, str) or not token_env:
+        raise _bad("token_env must be a non-empty string", "token_env")
+    record = pull(
+        name=name,
+        dest=dest,
+        version=version,
+        digest=digest,
+        root=root,
+        repo_root=c.root,
+        require_token=bool(c.args.get("require_token", False)),
+        token_env=token_env,
+    )
+    return ok_envelope(
+        "registry pull",
+        record.to_dict(),
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+
+
+def _trust_doctor(c: _Ctx) -> dict:
+    from ..trust import doctor as trust_doctor
+
+    started = utc_now_iso()
+    rep = trust_doctor(which=_which(c))
+    warnings = list(c.cfg().warnings) + list(rep.warnings)
+    return ok_envelope(
+        "trust doctor",
+        rep.to_dict(),
+        host="local",
+        started_at=started,
+        warnings=warnings,
+    )
+
+
+def _trust_sign(c: _Ctx) -> dict:
+    from ..trust import sign
+
+    started = utc_now_iso()
+    digest = _req_str(c.args, "digest")
+    scheme = c.args.get("scheme") or "mgtls"
+    if not isinstance(scheme, str) or not scheme:
+        raise _bad("scheme must be a non-empty string", "scheme")
+    record = sign(digest=digest, scheme=scheme, which=_which(c))
+    return ok_envelope(
+        "trust sign",
+        record.to_dict(),
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+
+
+def _trust_verify(c: _Ctx) -> dict:
+    from ..trust import verify
+
+    started = utc_now_iso()
+    digest = _req_str(c.args, "digest")
+    scheme = _req_str(c.args, "scheme")
+    value = _req_str(c.args, "value")
+    valid = verify(digest=digest, scheme=scheme, value=value, which=_which(c))
+    return ok_envelope(
+        "trust verify",
+        {"valid": valid, "digest": digest, "scheme": scheme},
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+
+
+def _lab_catalog(c: _Ctx) -> dict:
+    from ..discovery import default_catalog
+
+    started = utc_now_iso()
+    base_url = _opt_str(c.args, "base_url")
+    snap = default_catalog(base_url=base_url)
+    return ok_envelope(
+        "lab catalog",
+        snap.to_dict(),
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+
+
+def _lab_catalog_get(c: _Ctx) -> dict:
+    from ..discovery import get_entry
+
+    started = utc_now_iso()
+    entry_id = _req_str(c.args, "entry_id")
+    base_url = _opt_str(c.args, "base_url")
+    entry = get_entry(entry_id, base_url=base_url)
+    return ok_envelope(
+        "lab catalog get",
+        entry.to_dict(),
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+
+
 # name -> (envelope command, handler)
 COMMANDS: dict[str, tuple[str, Callable[[_Ctx], dict]]] = {
     "hosts.list": ("hosts list", _hosts_list),
@@ -406,6 +581,13 @@ COMMANDS: dict[str, tuple[str, Callable[[_Ctx], dict]]] = {
     "provision.host": ("provision host", _provision_host),
     "pipeline.run": ("pipeline run", _pipeline_run),
     "pipeline.status": ("pipeline status", _pipeline_status),
+    "registry.publish": ("registry publish", _registry_publish),
+    "registry.pull": ("registry pull", _registry_pull),
+    "trust.doctor": ("trust doctor", _trust_doctor),
+    "trust.sign": ("trust sign", _trust_sign),
+    "trust.verify": ("trust verify", _trust_verify),
+    "lab.catalog": ("lab catalog", _lab_catalog),
+    "lab.catalog_get": ("lab catalog get", _lab_catalog_get),
 }
 
 

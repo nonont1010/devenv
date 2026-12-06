@@ -153,7 +153,8 @@ def load_config(repo_root: Path | str, local_path: Path | str | None = None) -> 
     else:
         warnings.append(
             f"local inventory not found ({lp.name}); no concrete hosts. "
-            "Copy config/devenv.local.yaml from your lab notes (gitignored)."
+            "Copy config/devenv.local.yaml.example to config/devenv.local.yaml "
+            "and edit (gitignored)."
         )
     if not isinstance(data.get("spec", {}), dict):
         raise DevenvError("invalid_input", "spec must be a mapping", path="spec")
