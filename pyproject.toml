@@ -15,6 +15,7 @@ dependencies = [
 devenv = "devenv.surfaces.cli:main"
 devenv-serve = "devenv.surfaces.http_api:main"
 devenv-lab-catalog = "devenv.surfaces.lab_catalog_http:main"
+devenv-lan = "devenv.surfaces.lan_mcp_http:main"
 devenv-tui = "devenv.surfaces.tui:main"
 
 [project.optional-dependencies]

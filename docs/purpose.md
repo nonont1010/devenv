@@ -76,7 +76,7 @@ Be direct about scope — this prevents the most common misreading.
 | Pipeline runner (`pipeline run|status`) | **Built** | Verify-gated stages; see [pipelines](user/pipelines.md) |
 | Artifact registry (`registry publish|pull`) | **Built (local FS)** | State under `target/devenv/registry/`; [user/registry](user/registry.md); [ADR 0002](../spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md) |
 | Lab discovery catalog (option C) | **Built** | `devenv-lab-catalog` / `devenv_lab_catalog*`; loopback optional auth; LAN requires `DEVENV_LAB_TOKEN`; [user/lab-discovery](user/lab-discovery.md); [ADR 0003](../spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md) |
-| Full LAN MCP (option B) | **Planned** | Authenticated `devenv.mcp.lan`; full `COMMANDS` over LAN |
+| Full LAN MCP (option B) | **Built** | `devenv-lan` (`:8791`); Bearer `DEVENV_LAB_TOKEN`; full `COMMANDS` |
 | Remote Nexus / OCI registry backend | **Planned** | Same commands; later driver |
 | `build`, `test` as standalone commands | **Planned** | |
 | `mgtls` trust (`trust doctor|sign|verify`) | **Built** | Env-injected `DEVENV_SIGNING_IDENTITY`; [user/trust](user/trust.md) |

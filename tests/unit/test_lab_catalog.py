@@ -43,7 +43,9 @@ def test_entry_statuses_and_kinds() -> None:
     assert by_id["devenv.trust"].status == "available"
     assert by_id["devenv.pipeline"].status == "available"
     lan = by_id["devenv.mcp.lan"]
-    assert lan.status == "planned"
+    assert lan.status == "available"
+    assert lan.how_to_connect["transport"] == "lan_mcp"
+    assert lan.how_to_connect["command"] == "devenv-lan"
     assert "ADR 0003" in lan.summary or "ADR 0003" in str(lan.how_to_connect)
 
 
@@ -62,6 +64,8 @@ def test_base_url_stripped_and_applied() -> None:
     assert http.how_to_connect["base_url"] == "http://LAB_HOST:8790"
     lan = next(e for e in snap.entries if e.id == "devenv.mcp.lan")
     assert lan.how_to_connect["catalog_http"]["base_url"] == "http://LAB_HOST:8790"
+    assert lan.how_to_connect["base_url"] == "http://LAB_HOST:8791"
+    assert lan.how_to_connect["command_url"] == "http://LAB_HOST:8791/api/command"
     assert http.how_to_connect["health_url"].startswith("http://LAB_HOST:8790/")
 
 

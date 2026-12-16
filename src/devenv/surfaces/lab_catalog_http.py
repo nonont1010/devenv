@@ -20,36 +20,24 @@ Requires the ``http`` extra (``starlette`` + ``uvicorn``).
 from __future__ import annotations
 
 import argparse
-import hmac
 import os
 import sys
 from typing import Any
 
 from ..core.errors import DevenvError
 from ..discovery import default_catalog, get_entry
+from .lab_auth import (
+    LOOPBACK_HOSTS,
+    auth_required,
+    check_bearer,
+    is_loopback_host,
+    refuse_lan_without_token_message,
+)
 
 __all__ = ["LOOPBACK_HOSTS", "auth_required", "create_app", "is_loopback_host", "main"]
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8790
-LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
-
-
-def is_loopback_host(host: str) -> bool:
-    return host in LOOPBACK_HOSTS
-
-
-def auth_required(bind_host: str) -> bool:
-    if not is_loopback_host(bind_host):
-        return True
-    return os.environ.get("DEVENV_LAB_REQUIRE_AUTH") == "1"
-
-
-def _auth_error(message: str) -> dict[str, Any]:
-    return {
-        "ok": False,
-        "error": {"code": "authz", "message": message, "retryable": False},
-    }
 
 
 def _not_found(message: str, *, path: str = "id") -> dict[str, Any]:
@@ -64,23 +52,6 @@ def _not_found(message: str, *, path: str = "id") -> dict[str, Any]:
     }
 
 
-def _check_bearer(request_headers: Any) -> dict[str, Any] | None:
-    """Return an auth error body if the request fails the Bearer gate; else None."""
-    expected = os.environ.get("DEVENV_LAB_TOKEN", "")
-    if not expected:
-        return _auth_error("authentication required: DEVENV_LAB_TOKEN is unset")
-    header = request_headers.get("authorization") or request_headers.get("Authorization")
-    if not isinstance(header, str) or not header:
-        return _auth_error("authentication required: missing Authorization Bearer token")
-    parts = header.split(None, 1)
-    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
-        return _auth_error("authentication required: expected Authorization: Bearer <token>")
-    supplied = parts[1]
-    if not hmac.compare_digest(supplied.encode(), expected.encode()):
-        return _auth_error("authentication failed")
-    return None
-
-
 def create_app(*, bind_host: str = DEFAULT_HOST, base_url: str | None = None) -> Any:
     """Build the Starlette lab-catalog app for *bind_host*."""
     from starlette.applications import Starlette
@@ -93,7 +64,7 @@ def create_app(*, bind_host: str = DEFAULT_HOST, base_url: str | None = None) ->
     async def _gate(request: Request) -> JSONResponse | None:
         if not require:
             return None
-        err = _check_bearer(request.headers)
+        err = check_bearer(request.headers)
         if err is not None:
             return JSONResponse(err, status_code=401)
         return None
@@ -147,11 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     if not is_loopback_host(a.host):
         token = os.environ.get("DEVENV_LAB_TOKEN", "")
         if not token:
-            print(
-                "refusing to bind non-loopback host without DEVENV_LAB_TOKEN "
-                f"(host={a.host!r}); set the env var or bind 127.0.0.1/localhost/::1",
-                file=sys.stderr,
-            )
+            print(refuse_lan_without_token_message(a.host), file=sys.stderr)
             return 10
 
     try:

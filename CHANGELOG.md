@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Authenticated LAN MCP/HTTP control plane (ADR 0003 option B): `devenv-lan` on `:8791` exposes full MCP tools via `POST /api/command` with the same Bearer / bind rules as `devenv-lab-catalog`
+- Catalog entry `devenv.mcp.lan` marked `available` with `transport: lan_mcp`
+
+### Security
+
+- LAN MCP refuses non-loopback bind without `DEVENV_LAB_TOKEN`; authz tests cover Bearer gate
+
 ## [v0.1.0] - 2026-12-06
 
 First tagged release of the devenv control plane (facade over host/VM/K8s orchestration).

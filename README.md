@@ -2,7 +2,7 @@
 
 **devenv** routes build, test, deploy, manage, and host provisioning across abstract `host_types` by coordinating substrate tools (`cvm`, `iacforge`, `*-devvm`, …) instead of reimplementing them.
 
-**Maturity (v0.1.0):** Tasks **0–14** closed — control plane, surfaces, provisioner, pipelines, local FS registry, mgtls trust, system tier, and local bootstrap. Lab discovery catalog (**C**) built; full LAN MCP (**B**) planned. **Still planned:** remote Nexus/OCI registry, standalone `build`/`test`. See [as-built](spec/01-software-dev-environment/as-built.md), [ADR 0001](spec/01-software-dev-environment/adr/0001-iacforge-boundary.md), [ADR 0002](spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md), [ADR 0003](spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md).
+**Maturity (v0.1.0+):** Tasks **0–14** closed — control plane, surfaces, provisioner, pipelines, local FS registry, mgtls trust, system tier, and local bootstrap. Lab discovery catalog (**C**) and authenticated LAN MCP/HTTP (**B**, `devenv-lan`) built. **Still planned:** remote Nexus/OCI registry, standalone `build`/`test`, streamable MCP. See [as-built](spec/01-software-dev-environment/as-built.md), [ADR 0001](spec/01-software-dev-environment/adr/0001-iacforge-boundary.md), [ADR 0002](spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md), [ADR 0003](spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md).
 
 `v0.1.0` · public · [github.com/nonont1010/devenv](https://github.com/nonont1010/devenv) · [GitHub Pages](https://nonont1010.github.io/devenv/)
 
@@ -36,6 +36,7 @@ Bind real machines in gitignored `config/devenv.local.yaml` to the committed `ho
 | **MCP** | `devenv_*` tools | Same verbs as CLI |
 | **TUI** | `devenv-tui` | Textual; smoke-tested |
 | **HTTP + Web** | `devenv-serve` | `127.0.0.1:8787`; API + `web/dist` |
+| **LAN MCP/HTTP** | `devenv-lan` | `:8791`; Bearer off-loopback; full tools ([lab discovery](docs/user/lab-discovery.md)) |
 
 ## Documentation
 

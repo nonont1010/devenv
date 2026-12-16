@@ -1,23 +1,26 @@
 ---
-status: COMPLETE — Tasks 0–14 closed; lab discovery C built
-next: optional follow-up — full LAN MCP (option B); also remote registry, build/test, non-local_fs deploy
+status: READY TO COMMIT — option B verified PASS 49/49 on om1
+next: user-requested commit; then streamable MCP / remote registry / build+test
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
-# Checkpoint — devenv — 2026-11-29
+# Checkpoint — devenv — 2026-12-14
 
-**Status:** COMPLETE — Tasks 0–14 closed for this milestone. Lab discovery (**C**) built; next optional = LAN full MCP (**B**).
+**Status:** Option B (`devenv-lan`) implemented and verified. Uncommitted on `main`. Last tag: `v0.1.0`.
 
-## Done
+## Done this session
 
-- Tasks 0–12: control plane through system matrix.
-- Task 13: local bootstrap example + checklist + tests.
-- Task 14: as-built closeout.
-- Lab discovery catalog (ADR 0003 / option C): [`docs/user/lab-discovery.md`](user/lab-discovery.md).
-- Full handoff: [`docs/HANDOFF.md`](HANDOFF.md).
-- As-built: [`spec/01-software-dev-environment/as-built.md`](../spec/01-software-dev-environment/as-built.md).
-- Verify: `PASS 46/46` (`smoke,unit,integration,contract,security,system`).
+- Shared lab auth helper: `src/devenv/surfaces/lab_auth.py`
+- LAN MCP/HTTP surface: `src/devenv/surfaces/lan_mcp_http.py` + script `devenv-lan` (`:8791`)
+- Catalog `devenv.mcp.lan` → `available` / `transport: lan_mcp`
+- Security + contract tests; docs/ADR/as-built/changelog/README/checkpoint updated
+- Verify on om1: `PASS 49/49 29s` (smoke,unit,integration,contract,security,system)
 
-## Optional next
+## Still planned (product)
 
-**Full LAN MCP (option B)** — authenticated `devenv.mcp.lan`, full `COMMANDS`. Also: remote Nexus/OCI registry; standalone `build`/`test`; expand `deploy`/`manage` beyond `local_fs`.
+- Streamable/SSE MCP over LAN
+- Remote Nexus/OCI registry; standalone `build`/`test`; broader `deploy`/`manage`
+
+## Next command
+
+Ask to commit, or continue with the next product slice.

@@ -17,7 +17,7 @@ API_VERSION = "devenv.lab_catalog/v1"
 _NOTES = [
     "No secrets in catalog payloads — env names and URLs only (ADR 0003).",
     "Loopback may stay token-optional; LAN bind requires DEVENV_LAB_TOKEN.",
-    "Full authenticated LAN MCP/HTTP (option B) is the follow-up to this catalog.",
+    "Full authenticated LAN MCP/HTTP (option B): devenv-lan on :8791.",
 ]
 
 
@@ -33,6 +33,15 @@ def _strip_base(base_url: str | None) -> str | None:
     return base_url.rstrip("/")
 
 
+def _lan_http_base(base: str | None) -> str:
+    """Public base for devenv-lan (:8791). Swap catalog :8790 when that was passed as base_url."""
+    if base is None:
+        return "http://127.0.0.1:8791"
+    if base.endswith(":8790"):
+        return f"{base[:-5]}:8791"
+    return base
+
+
 def default_catalog(*, base_url: str | None = None) -> CatalogSnapshot:
     """Build the lab catalog. *base_url* is an optional public HTTP base (no trailing slash)."""
     base = _strip_base(base_url)
@@ -40,6 +49,7 @@ def default_catalog(*, base_url: str | None = None) -> CatalogSnapshot:
     http_base = base or http_default
     catalog_default = "http://127.0.0.1:8790"
     catalog_base = base or catalog_default
+    lan_base = _lan_http_base(base)
 
     entries: list[CatalogEntry] = [
         CatalogEntry(
@@ -134,15 +144,25 @@ def default_catalog(*, base_url: str | None = None) -> CatalogSnapshot:
             kind="mcp_http",
             title="devenv MCP (LAN)",
             summary=(
-                "Full authenticated LAN MCP/HTTP control plane — path to B "
-                "(ADR 0003); not shipped yet."
+                "Authenticated LAN MCP/HTTP control plane (ADR 0003 option B): "
+                "full COMMANDS via POST /api/command; Bearer DEVENV_LAB_TOKEN off-loopback."
             ),
-            status="planned",
+            status="available",
             how_to_connect={
                 "transport": "lan_mcp",
+                "command": "devenv-lan",
                 "host_placeholder": "LAB_HOST",
+                "bind": "127.0.0.1",
+                "default_port": 8791,
+                "base_url": lan_base,
+                "health_url": f"{lan_base}/api/health",
+                "tools_url": f"{lan_base}/api/tools",
+                "command_url": f"{lan_base}/api/command",
                 "auth": {"type": "bearer", "token_env": "DEVENV_LAB_TOKEN"},
-                "note": "ADR 0003: catalog first; full LAN surface is follow-up B",
+                "note": (
+                    "Same Bearer/bind rules as devenv-lab-catalog; "
+                    "streamable/SSE MCP deferred."
+                ),
                 "catalog_http": {
                     "command": "devenv-lab-catalog",
                     "default_port": 8790,
@@ -152,7 +172,7 @@ def default_catalog(*, base_url: str | None = None) -> CatalogSnapshot:
                 },
             },
             tools=[],
-            tags=["mcp", "lan", "planned", "adr-0003"],
+            tags=["mcp", "lan", "http", "adr-0003"],
         ),
     ]
 

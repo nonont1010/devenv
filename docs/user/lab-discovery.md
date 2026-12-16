@@ -1,14 +1,14 @@
 # Lab discovery catalog
 
-Thin **discovery** surface so agents can find lab capabilities without opening the full control plane. **Built (option C):** catalog HTTP + two MCP tools. **Planned (option B):** authenticated LAN MCP exposing the full `COMMANDS` set ([ADR 0003](../../spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md)).
+Thin **discovery** surface so agents can find lab capabilities. **Built (option C):** catalog HTTP + two MCP tools. **Built (option B):** authenticated LAN MCP/HTTP (`devenv-lan`) exposing the full `COMMANDS` set ([ADR 0003](../../spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md)).
 
 ## What it is / is not
 
 | Is | Is not |
 |---|---|
-| A catalog of lab services (stdio MCP, registry, trust, pipeline, …) with connection hints | A second control plane or remote registry daemon |
+| A catalog of lab services (stdio MCP, registry, trust, pipeline, LAN MCP, …) with connection hints | A second registry daemon |
 | Env **names** and URLs / bind hints only | Secrets, kubeconfigs, PEM, or token **values** |
-| Enough for agents to learn *how* to connect | Full `dispatch` / all MCP tools over the LAN (that is **B**) |
+| Enough for agents to learn *how* to connect | Streamable/SSE MCP (deferred); mDNS (deferred) |
 
 Registry content stays under devenv: the catalog lists it as an entry; use existing `devenv_registry_publish` / `devenv_registry_pull` (stdio MCP) or local CLI/HTTP.
 
@@ -66,25 +66,40 @@ Same `mcpServers` stdio block as Cursor (command `uv`, args pointing at this rep
 
 ### Antigravity / AGY
 
-Configure MCP stdio the same way when supported. For LAN catalog discovery until option B lands, use HTTP:
+Configure MCP stdio the same way when supported. For LAN discovery + full tools:
 
 ```bash
+# Catalog
 curl -s -H "Authorization: Bearer $DEVENV_LAB_TOKEN" \
   http://LAB_HOST:8790/lab/catalog
+
+# Full control plane (option B)
+curl -s -H "Authorization: Bearer $DEVENV_LAB_TOKEN" \
+  http://LAB_HOST:8791/api/tools
+curl -s -H "Authorization: Bearer $DEVENV_LAB_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"hosts.list","args":{}}' \
+  http://LAB_HOST:8791/api/command
 ```
 
 ### Grok / other agents
 
-Prefer stdio MCP on the lab machine. Use catalog HTTP only for discovery across hosts.
+Prefer stdio MCP on the lab machine. Use catalog HTTP for discovery across hosts; use `devenv-lan` for authenticated remote dispatch.
 
-## Path to option B (full LAN MCP)
+## Option B — full LAN MCP/HTTP
 
 | Milestone | Status | Notes |
 |---|---|---|
 | **C** — lab catalog | **Built** | HTTP `:8790` + `devenv_lab_catalog*` tools |
-| **B** — `devenv.mcp.lan` | **Planned** | Same Bearer / bind rules; full `COMMANDS` over authenticated LAN HTTP (optional streamable MCP later) |
+| **B** — `devenv.mcp.lan` | **Built** | `devenv-lan` on `:8791`; same Bearer / bind rules; full tools via `POST /api/command` |
 
-When B ships, catalog entries can gain `transport: lan_mcp`. Optional mDNS (`_devenv._tcp`) remains deferred.
+```bash
+uv run devenv-lan                  # 127.0.0.1:8791; token optional on loopback
+export DEVENV_LAB_TOKEN=…          # required for non-loopback bind
+uv run devenv-lan --host 0.0.0.0   # LAN; Bearer required
+```
+
+Catalog entry `devenv.mcp.lan` is `available` with `transport: lan_mcp`. Streamable/SSE MCP and optional mDNS (`_devenv._tcp`) remain deferred.
 
 ## Related
 

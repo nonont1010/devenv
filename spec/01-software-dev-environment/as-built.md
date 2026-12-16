@@ -75,7 +75,7 @@ This document. Maturity tables in `docs/purpose.md`, `docs/HANDOFF.md`, and the 
 ### Follow-on — Lab discovery (ADR 0003)
 
 - **Option C (built):** lab catalog HTTP (`devenv-lab-catalog`, `:8790`) + MCP `devenv_lab_catalog` / `devenv_lab_catalog_get`; LAN bind requires `DEVENV_LAB_TOKEN` (Bearer). Guide: [`docs/user/lab-discovery.md`](../../docs/user/lab-discovery.md).
-- **Option B (planned):** authenticated full LAN MCP (`devenv.mcp.lan`) exposing all `COMMANDS`.
+- **Option B (built):** authenticated full LAN MCP/HTTP (`devenv-lan`, `:8791`, catalog id `devenv.mcp.lan`) exposing all `COMMANDS` via `POST /api/command`.
 
 ## Deviations (still true)
 
@@ -92,7 +92,7 @@ This document. Maturity tables in `docs/purpose.md`, `docs/HANDOFF.md`, and the 
 |---|---|
 | Standalone `build` / `test` commands | Pipeline + verify cover gates today |
 | Remote Nexus / OCI registry backend | Same `registry publish|pull` surface; later driver |
-| Full LAN MCP (option B) | After catalog (C); same Bearer/bind rules — [ADR 0003](adr/0003-lab-discovery-mcp.md) |
+| Streamable/SSE MCP over LAN | After JSON HTTP (B); optional client transport |
 | `manage logs|exec`, guest `ssh/provision` CLI | Drivers have primitives; surfaces deferred |
 | Keychain / vault secret resolution | Env-only injection ships |
 | Perf / stress tiers | Names reserved; few/no stages yet |

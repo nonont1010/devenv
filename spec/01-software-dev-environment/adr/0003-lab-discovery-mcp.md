@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-03)
+Accepted (2026-12-03). Option B shipped 2026-12-14 (`devenv-lan`).
 
 ## Context
 
@@ -39,8 +39,8 @@ Option **C** (chosen): ship a thin **lab catalog / discovery** surface first. Re
 
 | Item | Notes |
 |---|---|
-| Authenticated LAN MCP/HTTP for all `COMMANDS` | Same Bearer token; default bind still loopback |
-| Streamable/SSE MCP if clients require it | After JSON HTTP works |
+| Authenticated LAN MCP/HTTP for all `COMMANDS` | **Done** — `devenv-lan` (`:8791`); same Bearer token; default bind still loopback |
+| Streamable/SSE MCP if clients require it | After JSON HTTP works (still open) |
 | Optional mDNS `_devenv._tcp` | Optional; not required for C |
 
 ## Invariants
