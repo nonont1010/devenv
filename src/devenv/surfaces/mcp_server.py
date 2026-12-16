@@ -30,7 +30,7 @@ from ..core.dispatch import COMMANDS, Command, dispatch
 from ..core.envelope import error_envelope, utc_now_iso
 from ..core.errors import DevenvError
 
-__all__ = ["TOOL_NAMES", "call_tool", "list_tools", "main"]
+__all__ = ["TOOL_NAMES", "call_tool", "handle_rpc", "list_tools", "main"]
 
 _STR = {"type": "string"}
 _AUTH_PROP = {"auth_token_env": {"type": "string", "description": "Env var NAME holding the auth token"}}
@@ -128,7 +128,7 @@ _TOOLS: dict[str, tuple[str, str, dict]] = {
     ),
     "devenv_registry_publish": (
         "registry.publish",
-        "Publish a local file into the artifact registry.",
+        "Publish a local file into the artifact registry (local FS or OCI).",
         _schema(
             {
                 "path": _STR,
@@ -137,6 +137,8 @@ _TOOLS: dict[str, tuple[str, str, dict]] = {
                 "kind": _STR,
                 "platform": _STR,
                 "root": _STR,
+                "backend": _STR,
+                "base_url": _STR,
                 "require_token": {"type": "boolean"},
                 "token_env": _STR,
             },
@@ -145,7 +147,7 @@ _TOOLS: dict[str, tuple[str, str, dict]] = {
     ),
     "devenv_registry_pull": (
         "registry.pull",
-        "Pull an artifact from the registry to a destination path.",
+        "Pull an artifact from the registry to a destination path (local FS or OCI).",
         _schema(
             {
                 "name": _STR,
@@ -153,10 +155,40 @@ _TOOLS: dict[str, tuple[str, str, dict]] = {
                 "version": _STR,
                 "digest": _STR,
                 "root": _STR,
+                "backend": _STR,
+                "base_url": _STR,
                 "require_token": {"type": "boolean"},
                 "token_env": _STR,
             },
             ["name", "dest"],
+        ),
+    ),
+    "devenv_build": (
+        "build",
+        "Run an optional build command and produce an ArtifactRef from --artifact.",
+        _schema(
+            {
+                "name": _STR,
+                "version": _STR,
+                "artifact": _STR,
+                "command": _STR,
+                "kind": _STR,
+                "platform": _STR,
+                "publish": {"type": "boolean"},
+                "dry_run": {"type": "boolean"},
+            },
+            ["name", "version", "artifact"],
+        ),
+    ),
+    "devenv_test": (
+        "test",
+        "Run scripts/verify.sh (--quick / --tier / --only) and return the PASS/FAIL gate line.",
+        _schema(
+            {
+                "tier": _STR,
+                "quick": {"type": "boolean"},
+                "only": {"type": "array", "items": _STR},
+            },
         ),
     ),
     "devenv_trust_doctor": (
@@ -251,11 +283,19 @@ def call_tool(
                               started_at=started)
 
 
-# ---------------------------------------------------------------- stdio JSON-RPC
+# ---------------------------------------------------------------- JSON-RPC (stdio + streamable HTTP)
 _PROTOCOL = "2024-11-05"
+_STREAMABLE_PROTOCOL = "2025-03-26"
 
 
-def _handle_rpc(msg: Any) -> dict | None:
+def handle_rpc(
+    msg: Any,
+    *,
+    root: Path | None = None,
+    local_path: Path | None = None,
+    protocol_version: str | None = None,
+) -> dict | None:
+    """Handle one MCP JSON-RPC message. Notifications return ``None``."""
     if not isinstance(msg, dict) or "method" not in msg:
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "invalid request"}}
     method, mid, params = msg["method"], msg.get("id"), msg.get("params") or {}
@@ -266,8 +306,18 @@ def _handle_rpc(msg: Any) -> dict | None:
         return {"jsonrpc": "2.0", "id": mid, "result": result}
 
     if method == "initialize":
-        return ok({"protocolVersion": _PROTOCOL, "capabilities": {"tools": {}},
-                   "serverInfo": {"name": "devenv", "version": "0"}})
+        negotiated = protocol_version or _PROTOCOL
+        if isinstance(params, dict):
+            requested = params.get("protocolVersion")
+            if isinstance(requested, str) and requested.startswith("2025"):
+                negotiated = _STREAMABLE_PROTOCOL
+            elif isinstance(requested, str) and requested:
+                negotiated = requested
+        return ok({
+            "protocolVersion": negotiated,
+            "capabilities": {"tools": {}},
+            "serverInfo": {"name": "devenv", "version": "0"},
+        })
     if method == "ping":
         return ok({})
     if method == "tools/list":
@@ -275,7 +325,12 @@ def _handle_rpc(msg: Any) -> dict | None:
     if method == "tools/call":
         if not isinstance(params, dict):
             return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "invalid params"}}
-        env = call_tool(params.get("name"), params.get("arguments"))
+        env = call_tool(
+            params.get("name"),
+            params.get("arguments"),
+            root=root,
+            local_path=local_path,
+        )
         return ok({"content": [{"type": "text", "text": json.dumps(env)}],
                    "structuredContent": env, "isError": not env.get("ok", False)})
     return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"method not found: {method}"}}
@@ -287,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
         if not line:
             continue
         try:
-            resp = _handle_rpc(json.loads(line))
+            resp = handle_rpc(json.loads(line))
         except json.JSONDecodeError:
             resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
         if resp is not None:

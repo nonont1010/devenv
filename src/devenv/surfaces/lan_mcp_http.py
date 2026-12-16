@@ -1,7 +1,4 @@
-"""Authenticated LAN MCP/HTTP surface (ADR 0003 option B).
-
-Exposes the full MCP tool / ``COMMANDS`` set over HTTP with the same Bearer
-and bind rules as ``devenv-lab-catalog``.
+"""Authenticated LAN MCP/HTTP surface (ADR 0003 option B + streamable MCP).
 
 Endpoints
 ---------
@@ -10,6 +7,7 @@ Endpoints
 * ``POST /api/command`` → ``{name, args}`` → DevenvCommandEnvelope
 * GET convenience routes: ``/api/hosts``, ``/api/targets``, ``/api/doctor``,
   ``/api/orchestrators``, ``/api/guests``
+* ``GET|POST /mcp`` → Streamable HTTP MCP (JSON-RPC; SSE when Accept prefers it)
 
 Auth
 ----
@@ -17,8 +15,10 @@ Required when the bind host is not loopback **or** ``DEVENV_LAB_REQUIRE_AUTH=1``
 Bearer token must match ``DEVENV_LAB_TOKEN``. LAN bind without the token is
 refused at process start (exit 10).
 
-This surface intentionally has **no** browser CORS / TrustedHost localhost lock:
-callers are agents and CLI tools using Bearer auth. Streamable/SSE MCP is deferred.
+Origin
+------
+When an ``Origin`` header is present it must match loopback or the request
+``Host`` (DNS-rebinding guard). Missing Origin is allowed (agent/CLI clients).
 
 Requires the ``http`` extra (``starlette`` + ``uvicorn``).
 """
@@ -31,6 +31,7 @@ import os
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from ..core.envelope import error_envelope, utc_now_iso
 from ..core.errors import DevenvError
@@ -42,7 +43,7 @@ from .lab_auth import (
     is_loopback_host,
     refuse_lan_without_token_message,
 )
-from .mcp_server import TOOL_NAMES, call_tool, list_tools
+from .mcp_server import TOOL_NAMES, call_tool, handle_rpc, list_tools
 
 # GET convenience routes: path -> tool (parity with loopback http_api)
 _GET_ROUTES = {
@@ -61,6 +62,7 @@ __all__ = [
     "create_app",
     "is_loopback_host",
     "main",
+    "origin_allowed",
 ]
 
 DEFAULT_HOST = "127.0.0.1"
@@ -83,6 +85,41 @@ def _status(env: dict) -> int:
     return 400 if code == "invalid_input" else 200
 
 
+def origin_allowed(origin: str | None, *, request_host: str) -> bool:
+    """DNS-rebinding guard: missing Origin OK; present Origin must be loopback or request Host."""
+    if origin is None or origin == "":
+        return True
+    try:
+        parsed = urlparse(origin)
+    except ValueError:
+        return False
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return False
+    if host in LOOPBACK_HOSTS:
+        return True
+    req = (request_host or "").split(":", 1)[0].lower().strip("[]")
+    return bool(req) and host == req
+
+
+def _wants_sse(accept: str) -> bool:
+    parts = [p.strip().lower() for p in accept.split(",") if p.strip()]
+    # Prefer SSE only when text/event-stream is listed and comes before application/json,
+    # or when application/json is absent.
+    if not any(p.startswith("text/event-stream") for p in parts):
+        return False
+    json_idx = next((i for i, p in enumerate(parts) if p.startswith("application/json")), None)
+    sse_idx = next(i for i, p in enumerate(parts) if p.startswith("text/event-stream"))
+    if json_idx is None:
+        return True
+    return sse_idx < json_idx
+
+
+def _sse_message(payload: dict, *, event_id: str = "1") -> bytes:
+    data = json.dumps(payload, separators=(",", ":"))
+    return f"id: {event_id}\ndata: {data}\n\n".encode()
+
+
 def create_app(
     *,
     bind_host: str = DEFAULT_HOST,
@@ -92,12 +129,19 @@ def create_app(
     """Build the Starlette LAN MCP/HTTP app for *bind_host*."""
     from starlette.applications import Starlette
     from starlette.requests import Request
-    from starlette.responses import JSONResponse
+    from starlette.responses import JSONResponse, Response
     from starlette.routing import Route
 
     require = auth_required(bind_host)
 
     async def _gate(request: Request) -> JSONResponse | None:
+        origin = request.headers.get("origin")
+        host = request.headers.get("host") or bind_host
+        if not origin_allowed(origin, request_host=host):
+            return JSONResponse(
+                {"ok": False, "error": {"code": "authz", "message": "origin not allowed", "retryable": False}},
+                status_code=403,
+            )
         if not require:
             return None
         err = check_bearer(request.headers)
@@ -171,11 +215,94 @@ def create_app(
 
         return handler
 
+    async def mcp_get(request: Request) -> Response:
+        denied = await _gate(request)
+        if denied is not None:
+            return denied
+        accept = request.headers.get("accept", "")
+        if "text/event-stream" not in accept.lower():
+            return Response(status_code=405)
+        # Standalone SSE listen stream: open and close with a comment (no server-push yet).
+        body = b": devenv streamable mcp ready\n\n"
+        return Response(body, media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+    async def mcp_post(request: Request) -> Response:
+        denied = await _gate(request)
+        if denied is not None:
+            return denied
+        ctype = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        if ctype != "application/json":
+            return JSONResponse(
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Content-Type must be application/json"}},
+                status_code=400,
+            )
+        try:
+            body = json.loads(await request.body())
+        except (ValueError, UnicodeDecodeError):
+            return JSONResponse(
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}},
+                status_code=400,
+            )
+
+        r, loc = _paths(request)
+        accept = request.headers.get("accept", "application/json, text/event-stream")
+
+        def _one(msg: Any) -> dict | None:
+            return handle_rpc(msg, root=r, local_path=loc)
+
+        # Batch: list of messages
+        if isinstance(body, list):
+            responses: list[dict] = []
+            only_notes = True
+            for item in body:
+                if isinstance(item, dict) and "id" in item and "method" in item:
+                    only_notes = False
+                resp = _one(item)
+                if resp is not None:
+                    responses.append(resp)
+            if only_notes and not responses:
+                return Response(status_code=202)
+            if _wants_sse(accept):
+                chunks = [_sse_message(resp, event_id=str(i + 1)) for i, resp in enumerate(responses)]
+                return Response(b"".join(chunks), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+            if len(responses) == 1:
+                return JSONResponse(responses[0])
+            return JSONResponse(responses)
+
+        if not isinstance(body, dict):
+            return JSONResponse(
+                {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "invalid request"}},
+                status_code=400,
+            )
+
+        # Notification / response → 202
+        if "method" in body and "id" not in body:
+            _one(body)
+            return Response(status_code=202)
+        if "method" not in body and ("result" in body or "error" in body):
+            return Response(status_code=202)
+
+        resp = _one(body)
+        if resp is None:
+            return Response(status_code=202)
+        if _wants_sse(accept):
+            return Response(
+                _sse_message(resp),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache"},
+            )
+        headers = {}
+        if isinstance(body.get("method"), str) and body["method"] == "initialize":
+            headers["Mcp-Session-Id"] = "devenv-local"
+        return JSONResponse(resp, headers=headers)
+
     routes: list = [
         Route("/api/health", health, methods=["GET"]),
         Route("/api/tools", tools, methods=["GET"]),
         Route("/api/command", command, methods=["POST"]),
         *[Route(p, _make_get(t), methods=["GET"]) for p, t in _GET_ROUTES.items()],
+        Route("/mcp", mcp_get, methods=["GET"]),
+        Route("/mcp", mcp_post, methods=["POST"]),
     ]
     return Starlette(routes=routes)
 

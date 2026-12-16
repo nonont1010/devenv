@@ -17,7 +17,7 @@ API_VERSION = "devenv.lab_catalog/v1"
 _NOTES = [
     "No secrets in catalog payloads — env names and URLs only (ADR 0003).",
     "Loopback may stay token-optional; LAN bind requires DEVENV_LAB_TOKEN.",
-    "Full authenticated LAN MCP/HTTP (option B): devenv-lan on :8791.",
+    "Full authenticated LAN MCP/HTTP (option B): devenv-lan on :8791; streamable /mcp.",
 ]
 
 
@@ -145,7 +145,8 @@ def default_catalog(*, base_url: str | None = None) -> CatalogSnapshot:
             title="devenv MCP (LAN)",
             summary=(
                 "Authenticated LAN MCP/HTTP control plane (ADR 0003 option B): "
-                "full COMMANDS via POST /api/command; Bearer DEVENV_LAB_TOKEN off-loopback."
+                "full COMMANDS via POST /api/command and streamable MCP at /mcp; "
+                "Bearer DEVENV_LAB_TOKEN off-loopback."
             ),
             status="available",
             how_to_connect={
@@ -158,10 +159,11 @@ def default_catalog(*, base_url: str | None = None) -> CatalogSnapshot:
                 "health_url": f"{lan_base}/api/health",
                 "tools_url": f"{lan_base}/api/tools",
                 "command_url": f"{lan_base}/api/command",
+                "mcp_url": f"{lan_base}/mcp",
                 "auth": {"type": "bearer", "token_env": "DEVENV_LAB_TOKEN"},
                 "note": (
                     "Same Bearer/bind rules as devenv-lab-catalog; "
-                    "streamable/SSE MCP deferred."
+                    "POST /mcp accepts JSON-RPC (JSON or SSE)."
                 ),
                 "catalog_http": {
                     "command": "devenv-lab-catalog",
