@@ -433,7 +433,11 @@ def _registry_publish(c: _Ctx) -> dict:
     token_env = c.args.get("token_env") or "DEVENV_REGISTRY_TOKEN"
     if not isinstance(token_env, str) or not token_env:
         raise _bad("token_env must be a non-empty string", "token_env")
-    record = publish(
+    backend = c.args.get("backend") or "local"
+    if not isinstance(backend, str) or not backend:
+        raise _bad("backend must be a non-empty string", "backend")
+    base_url = _opt_str(c.args, "base_url")
+    kwargs: dict[str, Any] = dict(
         src=path,
         name=name,
         version=version,
@@ -443,7 +447,12 @@ def _registry_publish(c: _Ctx) -> dict:
         repo_root=c.root,
         require_token=bool(c.args.get("require_token", False)),
         token_env=token_env,
+        backend=backend,
+        base_url=base_url,
     )
+    if c.args.get("_http_client") is not None:
+        kwargs["http_client"] = c.args["_http_client"]
+    record = publish(**kwargs)
     return ok_envelope(
         "registry publish",
         record.to_dict(),
@@ -465,7 +474,11 @@ def _registry_pull(c: _Ctx) -> dict:
     token_env = c.args.get("token_env") or "DEVENV_REGISTRY_TOKEN"
     if not isinstance(token_env, str) or not token_env:
         raise _bad("token_env must be a non-empty string", "token_env")
-    record = pull(
+    backend = c.args.get("backend") or "local"
+    if not isinstance(backend, str) or not backend:
+        raise _bad("backend must be a non-empty string", "backend")
+    base_url = _opt_str(c.args, "base_url")
+    kwargs: dict[str, Any] = dict(
         name=name,
         dest=dest,
         version=version,
@@ -474,7 +487,12 @@ def _registry_pull(c: _Ctx) -> dict:
         repo_root=c.root,
         require_token=bool(c.args.get("require_token", False)),
         token_env=token_env,
+        backend=backend,
+        base_url=base_url,
     )
+    if c.args.get("_http_client") is not None:
+        kwargs["http_client"] = c.args["_http_client"]
+    record = pull(**kwargs)
     return ok_envelope(
         "registry pull",
         record.to_dict(),
@@ -482,6 +500,71 @@ def _registry_pull(c: _Ctx) -> dict:
         started_at=started,
         warnings=c.cfg().warnings,
     )
+
+
+def _build(c: _Ctx) -> dict:
+    from ..jobs import run_build
+
+    started = utc_now_iso()
+    name = _req_str(c.args, "name")
+    version = _req_str(c.args, "version")
+    artifact = Path(_req_str(c.args, "artifact")).expanduser()
+    command = _opt_str(c.args, "command")
+    kind = c.args.get("kind") or "file"
+    if not isinstance(kind, str) or not kind:
+        raise _bad("kind must be a non-empty string", "kind")
+    platform = _opt_str(c.args, "platform")
+    data = run_build(
+        name=name,
+        version=version,
+        artifact=artifact,
+        command=command,
+        kind=kind,
+        platform=platform,
+        publish=bool(c.args.get("publish", False)),
+        dry_run=bool(c.args.get("dry_run", False)),
+        root=c.root,
+        workdir=c.workdir,
+        runner=c.args.get("_runner"),
+        registry_root=_opt_path(c.args, "root"),
+    )
+    return ok_envelope(
+        "build",
+        data,
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+
+
+def _test(c: _Ctx) -> dict:
+    from ..jobs import run_test
+
+    started = utc_now_iso()
+    tier = _opt_str(c.args, "tier")
+    only = c.args.get("only")
+    if only is not None and not isinstance(only, list):
+        raise _bad("only must be a list of strings", "only")
+    data = run_test(
+        root=c.root,
+        tier=tier,
+        quick=bool(c.args.get("quick", False)),
+        only=only,
+        runner=c.args.get("_runner"),
+    )
+    env = ok_envelope(
+        "test",
+        data,
+        host="local",
+        started_at=started,
+        warnings=c.cfg().warnings,
+    )
+    if not data.get("passed"):
+        err = DevenvError("partial_state", data.get("line") or "test gate failed")
+        env["ok"] = False
+        env["exit_code"] = err.exit_code
+        env["error"] = err.to_dict()
+    return env
 
 
 def _trust_doctor(c: _Ctx) -> dict:
@@ -588,6 +671,8 @@ COMMANDS: dict[str, tuple[str, Callable[[_Ctx], dict]]] = {
     "trust.verify": ("trust verify", _trust_verify),
     "lab.catalog": ("lab catalog", _lab_catalog),
     "lab.catalog_get": ("lab catalog get", _lab_catalog_get),
+    "build": ("build", _build),
+    "test": ("test", _test),
 }
 
 

@@ -25,7 +25,7 @@ guests_app = typer.Typer(help="Guest OS drivers.")
 manage_app = typer.Typer(help="Deployment lifecycle.")
 provision_app = typer.Typer(help="Host stack provisioning.")
 pipeline_app = typer.Typer(help="Pipeline runner (verify-gated stages).")
-registry_app = typer.Typer(help="Local artifact registry (publish / pull).")
+registry_app = typer.Typer(help="Artifact registry (local FS or OCI remote).")
 trust_app = typer.Typer(help="Trust via mgtls (env-injected signing).")
 lab_app = typer.Typer(help="Lab discovery catalog (ADR 0003).")
 
@@ -295,6 +295,17 @@ def _print_human(env: dict[str, Any]) -> None:
             f"{data.get('name', '?')}@{data.get('version', '?')} "
             f"{data.get('digest', '?')} {data.get('uri', '')}".rstrip()
         )
+    elif cmd == "build":
+        art = data.get("artifact") or data
+        if data.get("dry_run"):
+            typer.echo(f"build dry_run name={data.get('name')} artifact={data.get('artifact')}")
+        else:
+            typer.echo(
+                f"{art.get('name', '?')}@{art.get('version', '?')} "
+                f"{art.get('digest', '?')} published={data.get('published', False)}"
+            )
+    elif cmd == "test":
+        typer.echo(data.get("line") or ("PASS" if data.get("passed") else "FAIL"))
     elif cmd == "lab catalog":
         for entry in data.get("entries") or []:
             typer.echo(
@@ -499,7 +510,9 @@ def registry_publish_cmd(
     version: str = typer.Option(..., "--version", help="Artifact version."),
     kind: str = typer.Option("file", "--kind", help="Artifact kind (default: file)."),
     platform: str | None = typer.Option(None, "--platform", help="e.g. linux/amd64"),
-    root: Path | None = typer.Option(None, "--root", help="Registry root directory."),
+    root: Path | None = typer.Option(None, "--root", help="Local registry root directory."),
+    backend: str = typer.Option("local", "--backend", help="Registry backend: local | oci."),
+    base_url: str | None = typer.Option(None, "--base-url", help="OCI registry root URL (required for --backend oci)."),
     require_token: bool = typer.Option(False, "--require-token", help="Require DEVENV_REGISTRY_TOKEN (or --token-env)."),
     token_env: str = typer.Option("DEVENV_REGISTRY_TOKEN", "--token-env", help="Env var NAME holding the registry token."),
 ) -> None:
@@ -508,6 +521,7 @@ def registry_publish_cmd(
         "name": name,
         "version": version,
         "kind": kind,
+        "backend": backend,
         "require_token": require_token,
         "token_env": token_env,
     }
@@ -515,6 +529,8 @@ def registry_publish_cmd(
         args["platform"] = platform
     if root is not None:
         args["root"] = str(root)
+    if base_url is not None:
+        args["base_url"] = base_url
     _run(ctx, "registry.publish", args)
 
 
@@ -525,13 +541,16 @@ def registry_pull_cmd(
     dest: Path = typer.Option(..., "--dest", help="Destination path for the pulled blob."),
     version: str | None = typer.Option(None, "--version", help="Artifact version (default: latest)."),
     digest: str | None = typer.Option(None, "--digest", help="Expected digest (sha256:...)."),
-    root: Path | None = typer.Option(None, "--root", help="Registry root directory."),
+    root: Path | None = typer.Option(None, "--root", help="Local registry root directory."),
+    backend: str = typer.Option("local", "--backend", help="Registry backend: local | oci."),
+    base_url: str | None = typer.Option(None, "--base-url", help="OCI registry root URL (required for --backend oci)."),
     require_token: bool = typer.Option(False, "--require-token", help="Require DEVENV_REGISTRY_TOKEN (or --token-env)."),
     token_env: str = typer.Option("DEVENV_REGISTRY_TOKEN", "--token-env", help="Env var NAME holding the registry token."),
 ) -> None:
     args: dict[str, Any] = {
         "name": name,
         "dest": str(dest),
+        "backend": backend,
         "require_token": require_token,
         "token_env": token_env,
     }
@@ -541,7 +560,51 @@ def registry_pull_cmd(
         args["digest"] = digest
     if root is not None:
         args["root"] = str(root)
+    if base_url is not None:
+        args["base_url"] = base_url
     _run(ctx, "registry.pull", args)
+
+
+@app.command("build")
+def build_cmd(
+    ctx: typer.Context,
+    name: str = typer.Option(..., "--name", help="Artifact name."),
+    version: str = typer.Option(..., "--version", help="Artifact version."),
+    artifact: Path = typer.Option(..., "--artifact", help="Output file path produced by the build."),
+    command: str | None = typer.Option(None, "--command", help="Optional shell-split build command to run first."),
+    kind: str = typer.Option("file", "--kind", help="Artifact kind (default: file)."),
+    platform: str | None = typer.Option(None, "--platform"),
+    publish: bool = typer.Option(False, "--publish", help="Also publish into the local registry."),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+) -> None:
+    args: dict[str, Any] = {
+        "name": name,
+        "version": version,
+        "artifact": str(artifact),
+        "kind": kind,
+        "publish": publish,
+        "dry_run": dry_run,
+    }
+    if command is not None:
+        args["command"] = command
+    if platform is not None:
+        args["platform"] = platform
+    _run(ctx, "build", args)
+
+
+@app.command("test")
+def test_cmd(
+    ctx: typer.Context,
+    tier: str | None = typer.Option(None, "--tier", help="verify.sh --tier CSV."),
+    quick: bool = typer.Option(False, "--quick", help="verify.sh --quick."),
+    only: list[str] | None = typer.Option(None, "--only", help="verify.sh --only stage (repeatable)."),
+) -> None:
+    args: dict[str, Any] = {"quick": quick}
+    if tier is not None:
+        args["tier"] = tier
+    if only:
+        args["only"] = only
+    _run(ctx, "test", args)
 
 
 @trust_app.command("doctor")

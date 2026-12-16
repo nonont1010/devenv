@@ -1,6 +1,6 @@
-"""Local filesystem artifact registry (publish / pull)."""
+"""Artifact registry: local filesystem + remote OCI backends (ADR 0002)."""
 
-from .store import default_root, publish, pull
+from .api import default_root, publish, pull
 from .types import ArtifactRecord
 
 __all__ = ["publish", "pull", "default_root", "ArtifactRecord"]

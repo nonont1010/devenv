@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-28)
+Accepted (2026-11-28). OCI remote backend shipped 2026-12-15 (`--backend oci`).
 
 ## Context
 
@@ -43,8 +43,7 @@ A remote registry needs network reachability, credentials (`DEVENV_REGISTRY_TOKE
 
 | Item | Owner | Notes |
 |---|---|---|
-| Nexus / OCI remote backend | devenv | Same publish|pull commands; require `DEVENV_REGISTRY_TOKEN` |
-| Wire surfaces if not already | devenv | `registry.publish` / `registry.pull` in dispatch, CLI, MCP |
-| Optional `require_token` for local FS | devenv | Policy gate for shared or CI workstations |
-
-None of the remote follow-ups are implemented by this ADR; they are recorded for planning only.
+| Nexus / OCI remote backend | devenv | **Done** — `--backend oci --base-url`; require `DEVENV_REGISTRY_TOKEN` |
+| Wire surfaces if not already | devenv | **Done** — dispatch, CLI, MCP |
+| Optional `require_token` for local FS | devenv | **Done** — `--require-token` |
+| Full Nexus-specific API quirks | devenv | Optional; OCI Distribution path covers Harbor/Nexus-OCI |
