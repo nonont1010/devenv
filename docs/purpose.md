@@ -44,7 +44,7 @@ Be direct about scope — this prevents the most common misreading.
 - **Not a replacement for Ansible or Terraform.** It does not converge arbitrary fleet state, manage inventories of services, or own cloud accounts. `provision host` installs a small dev-toolchain set, nothing more.
 - **Not iacforge.** `iacforge` describes *declarative stacks*; `devenv` can name `iacforge` as an orchestrator (**beta** driver, passthrough to its CLI) but does not re-implement it. If you want declarative infrastructure, use the substrate; if you want one place to ask "what can run where," use `devenv`.
 - **Not a hypervisor or VM manager.** VM drivers shell out to sibling tools (`lin-devvm`, `win-devvm`, `parallels`, `tart`, …) through an injectable runner.
-- **Not a full CI system.** `devenv pipeline run` can gate stages on `scripts/verify.sh` **PASS**, and a **local FS** artifact registry supports `publish`/`pull`, but there is no general standalone `build`/`test` product or remote Nexus/OCI registry yet (see [maturity](#maturity-at-a-glance)).
+- **Not a full CI system.** `devenv pipeline run` and standalone `devenv test` gate on `scripts/verify.sh` **PASS**; `devenv build` produces ArtifactRefs; registry supports local FS and remote OCI backends. It is still a facade, not a hosted CI product (see [maturity](#maturity-at-a-glance)).
 - **Not a multi-user service.** HTTP/MCP are local-only, unauthenticated by default (optional token gate for MCP).
 
 ## Core tenets
@@ -74,11 +74,12 @@ Be direct about scope — this prevents the most common misreading.
 | CLI / MCP / HTTP parity | **Built** | Contract-tested for 7 read-only cases (see [EVIDENCE](EVIDENCE.md)) |
 | TUI, web UI | **Built (basic)** | TUI has unit smoke tests only; web is a thin client |
 | Pipeline runner (`pipeline run|status`) | **Built** | Verify-gated stages; see [pipelines](user/pipelines.md) |
-| Artifact registry (`registry publish|pull`) | **Built (local FS)** | State under `target/devenv/registry/`; [user/registry](user/registry.md); [ADR 0002](../spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md) |
+| Artifact registry (`registry publish|pull`) | **Built (local FS + OCI)** | Local under `target/devenv/registry/`; OCI via `--backend oci`; [user/registry](user/registry.md); [ADR 0002](../spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md) |
 | Lab discovery catalog (option C) | **Built** | `devenv-lab-catalog` / `devenv_lab_catalog*`; loopback optional auth; LAN requires `DEVENV_LAB_TOKEN`; [user/lab-discovery](user/lab-discovery.md); [ADR 0003](../spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md) |
 | Full LAN MCP (option B) | **Built** | `devenv-lan` (`:8791`); Bearer `DEVENV_LAB_TOKEN`; full `COMMANDS` |
-| Remote Nexus / OCI registry backend | **Planned** | Same commands; later driver |
-| `build`, `test` as standalone commands | **Planned** | |
+| Streamable MCP (`/mcp`) | **Built** | JSON-RPC + optional SSE on `devenv-lan` |
+| Remote OCI registry backend | **Built** | `--backend oci --base-url …`; token required |
+| `build`, `test` as standalone commands | **Built** | `devenv build` / `devenv test` → verify.sh gate |
 | `mgtls` trust (`trust doctor|sign|verify`) | **Built** | Env-injected `DEVENV_SIGNING_IDENTITY`; [user/trust](user/trust.md) |
 | Live system matrix (`--tier system`) | **Built** | Offline dry-run + opt-in live (`DEVENV_SYSTEM=1`); TC-23–TC-25 |
 | Local bootstrap checklist | **Built** | `config/devenv.local.yaml.example`; [bootstrap](user/bootstrap.md) |

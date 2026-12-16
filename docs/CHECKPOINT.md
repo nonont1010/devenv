@@ -1,26 +1,20 @@
 ---
-status: READY TO COMMIT — option B verified PASS 49/49 on om1
-next: user-requested commit; then streamable MCP / remote registry / build+test
+status: READY — streamable MCP + OCI + build/test verified PASS 52/52
+next: commit+push done in this turn; remaining product: non-local_fs deploy, keychain, mDNS
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
-# Checkpoint — devenv — 2026-12-14
+# Checkpoint — devenv — 2026-12-15
 
-**Status:** Option B (`devenv-lan`) implemented and verified. Uncommitted on `main`. Last tag: `v0.1.0`.
+**Status:** Follow-up slices verified on om1 (`PASS 52/52 28s`).
 
-## Done this session
+## Shipped
 
-- Shared lab auth helper: `src/devenv/surfaces/lab_auth.py`
-- LAN MCP/HTTP surface: `src/devenv/surfaces/lan_mcp_http.py` + script `devenv-lan` (`:8791`)
-- Catalog `devenv.mcp.lan` → `available` / `transport: lan_mcp`
-- Security + contract tests; docs/ADR/as-built/changelog/README/checkpoint updated
-- Verify on om1: `PASS 49/49 29s` (smoke,unit,integration,contract,security,system)
+- Option B LAN MCP/HTTP (`3ec73f8`)
+- Streamable `/mcp`, OCI registry backend, standalone `build`/`test`
 
-## Still planned (product)
+## Still planned
 
-- Streamable/SSE MCP over LAN
-- Remote Nexus/OCI registry; standalone `build`/`test`; broader `deploy`/`manage`
-
-## Next command
-
-Ask to commit, or continue with the next product slice.
+- Broader `deploy`/`manage` beyond `local_fs`
+- Keychain/vault
+- Optional mDNS

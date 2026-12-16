@@ -90,9 +90,9 @@ This document. Maturity tables in `docs/purpose.md`, `docs/HANDOFF.md`, and the 
 
 | Item | Notes |
 |---|---|
-| Standalone `build` / `test` commands | Pipeline + verify cover gates today |
-| Remote Nexus / OCI registry backend | Same `registry publish|pull` surface; later driver |
-| Streamable/SSE MCP over LAN | After JSON HTTP (B); optional client transport |
+| Broader `deploy` / `manage` beyond `local_fs` | Drivers exist; dispatch still `local_fs` |
+| Keychain / vault injection | Env/`path_env` names only today |
+| Optional mDNS `_devenv._tcp` | Deferred |
 | `manage logs|exec`, guest `ssh/provision` CLI | Drivers have primitives; surfaces deferred |
 | Keychain / vault secret resolution | Env-only injection ships |
 | Perf / stress tiers | Names reserved; few/no stages yet |

@@ -1,34 +1,25 @@
 ---
-status: Option B verified — awaiting commit
-next: commit on request; then streamable MCP / remote registry / build+test
+status: Follow-ups verified — committing
+next: non-local_fs deploy dispatch; keychain/vault; mDNS optional
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
-# Handoff — devenv — 2026-12-14
+# Handoff — devenv — 2026-12-15
 
-**Status:** Tasks 0–14 closed at `v0.1.0`. **Option B** verified green; changes uncommitted on `main`.
-
-## Evidence
-
-- om1: `scripts/verify.sh --tier smoke,unit,integration,contract,security,system` → `PASS 49/49 29s`
+**Evidence:** om1 `PASS 52/52 28s` (smoke,unit,integration,contract,security,system).
 
 ## This session
 
-- `devenv-lan` — full tool set over HTTP with same Bearer/bind rules as catalog
-- Entry: `pyproject.toml` script `devenv-lan`
-- Catalog entry `devenv.mcp.lan` is `available`
+1. Option B pushed: `feat(lan): …` (`3ec73f8`)
+2. Streamable MCP on `devenv-lan` `/mcp`
+3. OCI registry `--backend oci --base-url` (token required)
+4. Standalone `devenv build` / `devenv test`
 
-## Invariants (do not regress)
+## Invariants
 
-1. **No secrets in git** — only env/`path_env` names.
-2. **No personal hostnames** in committed docs/config — use `host_type`s.
-3. Facade over existing tools; do not reimplement `cvm` / `*-devvm` / `mgtls` PKI.
-4. Capacity: smallest-fit.
-5. Maturity attribute is `maturity` (not `status`).
-6. **Skipped ≠ passed**.
-7. Off-loopback lab surfaces require `DEVENV_LAB_TOKEN` (catalog + lan).
-
-## Resume
-
-1. Commit when asked.
-2. Next product slices: streamable/SSE MCP; remote registry; `build`/`test`; non-`local_fs` deploy.
+1. No secrets in git.
+2. No personal hostnames in committed docs/config.
+3. Facade over substrates.
+4. Off-loopback lab surfaces require `DEVENV_LAB_TOKEN`.
+5. Skipped ≠ passed.
+6. OCI remote always requires `DEVENV_REGISTRY_TOKEN`.

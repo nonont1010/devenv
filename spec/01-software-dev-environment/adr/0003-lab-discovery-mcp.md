@@ -40,7 +40,7 @@ Option **C** (chosen): ship a thin **lab catalog / discovery** surface first. Re
 | Item | Notes |
 |---|---|
 | Authenticated LAN MCP/HTTP for all `COMMANDS` | **Done** — `devenv-lan` (`:8791`); same Bearer token; default bind still loopback |
-| Streamable/SSE MCP if clients require it | After JSON HTTP works (still open) |
+| Streamable/SSE MCP if clients require it | **Done** — `POST|GET /mcp` on `devenv-lan` (JSON or SSE) |
 | Optional mDNS `_devenv._tcp` | Optional; not required for C |
 
 ## Invariants

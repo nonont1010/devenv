@@ -99,7 +99,7 @@ export DEVENV_LAB_TOKEN=…          # required for non-loopback bind
 uv run devenv-lan --host 0.0.0.0   # LAN; Bearer required
 ```
 
-Catalog entry `devenv.mcp.lan` is `available` with `transport: lan_mcp`. Streamable/SSE MCP and optional mDNS (`_devenv._tcp`) remain deferred.
+Catalog entry `devenv.mcp.lan` is `available` with `transport: lan_mcp` and `mcp_url` (`/mcp`). Streamable MCP: `POST /mcp` with JSON-RPC (JSON or SSE). Optional mDNS (`_devenv._tcp`) remains deferred.
 
 ## Related
 

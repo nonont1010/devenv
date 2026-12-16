@@ -11,10 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Authenticated LAN MCP/HTTP control plane (ADR 0003 option B): `devenv-lan` on `:8791` exposes full MCP tools via `POST /api/command` with the same Bearer / bind rules as `devenv-lab-catalog`
 - Catalog entry `devenv.mcp.lan` marked `available` with `transport: lan_mcp`
+- Streamable MCP on `devenv-lan`: `GET|POST /mcp` (JSON-RPC; SSE when preferred)
+- OCI remote registry backend: `registry publish|pull --backend oci --base-url` (token required)
+- Standalone `devenv build` and `devenv test` (verify.sh gate) on CLI/MCP/dispatch
 
 ### Security
 
 - LAN MCP refuses non-loopback bind without `DEVENV_LAB_TOKEN`; authz tests cover Bearer gate
+- Streamable `/mcp` rejects disallowed `Origin` headers (DNS-rebinding guard)
 
 ## [v0.1.0] - 2026-12-06
 
