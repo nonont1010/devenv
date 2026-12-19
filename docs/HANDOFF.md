@@ -1,25 +1,40 @@
 ---
-status: Follow-ups verified — committing
-next: non-local_fs deploy dispatch; keychain/vault; mDNS optional
+status: READY — docker dispatch slice verified, awaiting commit
+next: commit docker dispatch; then libvirt or kubernetes through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
-# Handoff — devenv — 2026-12-15
+# Handoff — devenv — 2026-12-18
 
-**Evidence:** om1 `PASS 52/52 28s` (smoke,unit,integration,contract,security,system).
+**Branch:** `main` @ `032caa0` + uncommitted docker dispatch slice  
+**Evidence:** om1 `PASS 53/53 25s` (smoke,unit,integration,contract,security,system)  
+**Resume:** read `docs/CHECKPOINT.md`, verify `git status`, then commit (if user approves) and pick the next orchestrator.
 
-## This session
+## Shipped this cycle (uncommitted)
 
-1. Option B pushed: `feat(lan): …` (`3ec73f8`)
-2. Streamable MCP on `devenv-lan` `/mcp`
-3. OCI registry `--backend oci --base-url` (token required)
-4. Standalone `devenv build` / `devenv test`
+- `deploy` / `manage status|destroy` dispatch to `docker` (local daemon only; non-local `host_id` → `invalid_input`).
+- CLI `deploy --port C:H --env K=V --restart POLICY`.
+- Tests: `tests/unit/test_dispatch_docker.py`, parity cases in `tests/contract/test_surface_parity.py`.
+- Docs + CHANGELOG updated.
 
-## Invariants
+## Key paths
 
-1. No secrets in git.
-2. No personal hostnames in committed docs/config.
-3. Facade over substrates.
-4. Off-loopback lab surfaces require `DEVENV_LAB_TOKEN`.
-5. Skipped ≠ passed.
-6. OCI remote always requires `DEVENV_REGISTRY_TOKEN`.
+- Dispatch routing: `src/devenv/core/dispatch.py` (`_driver`, `_DISPATCH_ORCHS`, `_LOCAL_ONLY_ORCHS`)
+- Docker driver: `src/devenv/orchestrators/docker.py`; fake: `src/devenv/orchestrators/runner.py` (`FakeDocker`)
+- CLI: `src/devenv/surfaces/cli.py` (`deploy_cmd`, `_split_pair`)
+
+## Dead ends
+
+- om1: no `--exclude .git`; don't touch the main om1 checkout (local edits); scratch dir needs `uv sync --all-extras`.
+
+## Next
+
+1. Commit the slice.
+2. Next orchestrator via dispatch: libvirt (remote host → needs a host-scoped runner) or kubernetes (context-scoped).
+3. Keychain/vault; optional mDNS.
+
+## Exact next command
+
+```bash
+git status && git diff --stat
+```
