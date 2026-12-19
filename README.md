@@ -2,7 +2,7 @@
 
 **devenv** routes build, test, deploy, manage, and host provisioning across abstract `host_types` by coordinating substrate tools (`cvm`, `iacforge`, `*-devvm`, …) instead of reimplementing them.
 
-**Maturity (v0.1.0+):** Tasks **0–14** closed — control plane, surfaces, provisioner, pipelines, registry (local FS + OCI), mgtls trust, system tier, bootstrap, lab discovery (**C**), LAN MCP/HTTP (**B**, streamable `/mcp`), standalone `build`/`test`. **Still planned:** broader non-`local_fs` deploy dispatch, keychain/vault, mDNS. See [as-built](spec/01-software-dev-environment/as-built.md), [ADR 0001](spec/01-software-dev-environment/adr/0001-iacforge-boundary.md), [ADR 0002](spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md), [ADR 0003](spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md).
+**Maturity (v0.1.0+):** Tasks **0–14** closed — control plane, surfaces, provisioner, pipelines, registry (local FS + OCI), mgtls trust, system tier, bootstrap, lab discovery (**C**), LAN MCP/HTTP (**B**, streamable `/mcp`), standalone `build`/`test`. `docker` is dispatchable through `deploy`/`manage` (local daemon only). **Still planned:** other orchestrators via dispatch, keychain/vault, mDNS. See [as-built](spec/01-software-dev-environment/as-built.md), [ADR 0001](spec/01-software-dev-environment/adr/0001-iacforge-boundary.md), [ADR 0002](spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md), [ADR 0003](spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md).
 
 `v0.1.0` · public · [github.com/nonont1010/devenv](https://github.com/nonont1010/devenv) · [GitHub Pages](https://nonont1010.github.io/devenv/)
 

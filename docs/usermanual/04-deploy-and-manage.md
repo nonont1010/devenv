@@ -6,6 +6,7 @@
 
 - [What works today](#what-works-today)
 - [Deploy](#deploy)
+- [Deploy a container with docker](#deploy-a-container-with-docker)
 - [Handles](#handles)
 - [Status and destroy](#status-and-destroy)
 - [Artifacts](#artifacts)
@@ -17,13 +18,13 @@
 
 | Command | Status |
 |---|---|
-| `devenv deploy` | **Built** — `local_fs` orchestrator only |
-| `devenv manage status` | **Built** — `local_fs` |
-| `devenv manage destroy` | **Built** — `local_fs`, idempotent |
-| `deploy --orchestrator docker\|kubernetes\|libvirt\|…` | **Not dispatchable yet** → `dependency_fault`, exit `8` |
+| `devenv deploy` | **Built** — `local_fs` and `docker` (local daemon only) |
+| `devenv manage status` | **Built** — `local_fs`, `docker` |
+| `devenv manage destroy` | **Built** — `local_fs`, `docker`, idempotent |
+| `deploy --orchestrator kubernetes\|libvirt\|…` | **Not dispatchable yet** → `dependency_fault`, exit `8` |
 | `manage logs`, `manage exec` | **Not in CLI** (drivers implement them; dispatch does not expose them) |
 
-The other nine orchestrator drivers exist as modules with contract tests, but `dispatch` currently routes `deploy`/`manage` only to `local_fs`.
+`docker` is dispatchable (local daemon only). The other eight orchestrator drivers exist as modules with contract tests, but `dispatch` does not route `deploy`/`manage` to them yet.
 
 ## Deploy
 
@@ -58,13 +59,21 @@ $D --json deploy --target local.fs --artifact /tmp/devenv-demo.txt --workdir "$W
 | `--target ID` (required) | Target id recorded in the handle (for `local_fs` any safe id works; use real ids from `targets list`) |
 | `--artifact URI_OR_PATH` (required) | Local path or `file://` URI for files |
 | `--kind` (default `file`), `--name`, `--version` (default `0`), `--digest` | Artifact metadata; `sha256` digest is computed for local files |
-| `--orchestrator` (default `local_fs`) | Only `local_fs` works |
+| `--orchestrator` (default `local_fs`) | `local_fs` or `docker`; others return `dependency_fault` |
 | `--host ID` | Recorded in the handle (default `local`) |
 | `--dest REL_PATH` | Destination under the payload directory (path-confined) |
 | `--workdir DIR` | Where state lives; default is a fresh temp dir |
 | `--dry-run` | Plan only |
 
 Keep `--workdir` stable if you want to find the deployment later; the default temp dir is unique per call.
+
+## Deploy a container with docker
+
+`--orchestrator docker` drives the local `docker` CLI only. `--host` must be `local` (or `localhost`); any other value returns `invalid_input` with path `host_id`. The artifact must be kind `oci_image` (an `oci://…` URI or `name:version`) with an explicit `--digest`. Ports are `CONTAINER:HOST` and always bind to `127.0.0.1`; `--restart` takes `no`, `on-failure`, `unless-stopped`, or `always`. A daemon that is down returns `dependency_fault` (retryable); a missing `docker` CLI returns `missing_tool`. `--dry-run` prints the planned `docker run` command in warnings and never runs docker.
+
+```bash
+$D deploy --target web --orchestrator docker --kind oci_image --artifact oci://registry.example/app:1.0 --name app --version 1.0 --digest sha256:<64 hex> --port 8080:18080 --env MODE=dev --dry-run
+```
 
 ## Handles
 
@@ -108,7 +117,8 @@ $D --json guests list | jq -r '.data.guests[] | [.name,.maturity] | @tsv'
 | Orchestrator | Maturity | Substrate |
 |---|---|---|
 | `local_fs` | stable | jailed copy (dispatchable) |
-| `docker`, `kubernetes`, `libvirt`, `parallels`, `qemu_bsd`, `tart`, `cvm`, `iacforge` | beta | `docker`, `kubectl`, `lin-devvm`/`win-devvm`, `tart`, `cvm`, `iacforge` |
+| `docker` | beta | `docker` CLI (dispatchable; local daemon only) |
+| `kubernetes`, `libvirt`, `parallels`, `qemu_bsd`, `tart`, `cvm`, `iacforge` | beta | `kubectl`, `lin-devvm`/`win-devvm`, `tart`, `cvm`, `iacforge` |
 | `proxmox` | scaffold | state-only |
 
 | Guest | Maturity |

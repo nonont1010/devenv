@@ -166,6 +166,13 @@ def _artifact_dict(
     return out
 
 
+def _split_pair(raw: str, sep: str, flag: str) -> tuple[str, str]:
+    left, found, right = raw.partition(sep)
+    if not found or not left or not right:
+        raise typer.BadParameter(f"{flag} expects LEFT{sep}RIGHT, got {raw!r}")
+    return left, right
+
+
 def _handle_from_cli(
     handle_json: str | None,
     *,
@@ -390,6 +397,10 @@ def deploy_cmd(
     orchestrator: str = typer.Option("local_fs", "--orchestrator"),
     host: str | None = typer.Option(None, "--host", help="Host id (default local)."),
     dest: str | None = typer.Option(None, "--dest", help="Relative dest under workdir (local_fs)."),
+    port: list[str] | None = typer.Option(
+        None, "--port", help="CONTAINER:HOST port, bound to 127.0.0.1 (docker; repeatable)."),
+    env: list[str] | None = typer.Option(None, "--env", help="KEY=VALUE (docker; repeatable)."),
+    restart: str | None = typer.Option(None, "--restart", help="Restart policy (docker)."),
     dry_run: bool = typer.Option(False, "--dry-run"),
     workdir: Path | None = typer.Option(
         None,
@@ -408,9 +419,15 @@ def deploy_cmd(
     }
     if host is not None:
         args["host_id"] = host
-    config: dict[str, str] = {}
+    config: dict[str, Any] = {}
     if dest is not None:
         config["dest"] = dest
+    if port:
+        config["ports"] = dict(_split_pair(p, ":", "--port") for p in port)
+    if env:
+        config["env"] = dict(_split_pair(e, "=", "--env") for e in env)
+    if restart is not None:
+        config["restart"] = restart
     if config:
         args["config"] = config
     _run(ctx, "deploy", args, workdir=workdir)

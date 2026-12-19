@@ -28,6 +28,9 @@ __all__ = ["Command", "dispatch", "COMMANDS"]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SECRET_FLAGS = ("token", "password", "signing_identity")
 _DEFAULT_ORCH = "local_fs"
+_DISPATCH_ORCHS = frozenset({"local_fs", "docker"})
+_LOCAL_ONLY_ORCHS = frozenset({"docker"})
+_LOCAL_HOST_IDS = frozenset({"local", "localhost"})
 
 
 @dataclass(frozen=True)
@@ -206,17 +209,28 @@ def _guests_list(c: _Ctx) -> dict:
     return ok_envelope("guests list", {"guests": items}, started_at=started, warnings=warnings)
 
 
-def _local_fs_driver(name: str):
+def _driver(c: _Ctx, name: str, host_id: str):
     from ..orchestrators.registry import ORCHESTRATOR_MODULES, get_driver
 
-    if name == _DEFAULT_ORCH:
-        return get_driver(name)
-    if name in ORCHESTRATOR_MODULES:
-        raise DevenvError(
-            "dependency_fault",
-            f"orchestrator {name!r} is not yet supported via dispatch; only {_DEFAULT_ORCH!r} is available",
+    if name not in _DISPATCH_ORCHS:
+        if name in ORCHESTRATOR_MODULES:
+            raise DevenvError(
+                "dependency_fault",
+                f"orchestrator {name!r} is not yet supported via dispatch; "
+                f"available: {', '.join(sorted(_DISPATCH_ORCHS))}",
+            )
+        raise DevenvError("unknown_orchestrator", f"unknown orchestrator: {name!r}")
+    if name in _LOCAL_ONLY_ORCHS and host_id not in _LOCAL_HOST_IDS:
+        raise _bad(
+            f"orchestrator {name!r} drives the local daemon only; host_id must be 'local', got {host_id!r}",
+            "host_id",
         )
-    raise DevenvError("unknown_orchestrator", f"unknown orchestrator: {name!r}")
+    runner = c.args.get("_runner")
+    if name == "docker" and callable(getattr(runner, "run", None)):
+        from ..orchestrators.docker import DockerDriver
+
+        return DockerDriver(runner=runner)
+    return get_driver(name)
 
 
 def _artifact(raw: Any):
@@ -267,7 +281,7 @@ def _deploy(c: _Ctx) -> dict:
     if not isinstance(config, Mapping):
         raise _bad("config must be an object", "config")
     c.host = host_id
-    driver = _local_fs_driver(orch)
+    driver = _driver(c, orch, host_id)
     workdir = c.workdir or Path(tempfile.mkdtemp(prefix="devenv-dispatch-"))
     req = DeployRequest(target_id, host_id, artifact, dict(config), workdir, bool(a.get("dry_run", False)))
     res = driver.deploy(req)
@@ -284,7 +298,7 @@ def _manage_status(c: _Ctx) -> dict:
     started = utc_now_iso()
     h = _handle(c.args.get("handle"))
     c.host = h.host_id
-    st = _local_fs_driver(h.orchestrator).status(h)
+    st = _driver(c, h.orchestrator, h.host_id).status(h)
     data = {"handle": _handle_dict(h), "phase": st.phase, "healthy": st.healthy,
             "message": st.message, "raw": dict(st.raw)}
     return ok_envelope("manage status", data, host=h.host_id, started_at=started)
@@ -294,7 +308,7 @@ def _manage_destroy(c: _Ctx) -> dict:
     started = utc_now_iso()
     h = _handle(c.args.get("handle"))
     c.host = h.host_id
-    _local_fs_driver(h.orchestrator).destroy(h, force=bool(c.args.get("force", False)))
+    _driver(c, h.orchestrator, h.host_id).destroy(h, force=bool(c.args.get("force", False)))
     return ok_envelope("manage destroy", {"handle": _handle_dict(h), "destroyed": True},
                        host=h.host_id, started_at=started)
 

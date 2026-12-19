@@ -89,7 +89,7 @@ No `jq`? Use `python3 -c 'import sys,json; ...'` on the same JSON.
 
 ## Deploy a file, check it, destroy it
 
-Only the `local_fs` orchestrator is reachable through `deploy` today (it copies the artifact into a jailed workdir).
+Two orchestrators are reachable through `deploy` today: `local_fs` (copies the artifact into a jailed workdir) and `docker` (local daemon only; see the example below the table).
 
 ```bash
 echo hello > /tmp/devenv-demo.txt
@@ -115,9 +115,15 @@ Common errors:
 
 | Input | Result |
 |---|---|
-| `--orchestrator docker` | `error [dependency_fault]: orchestrator 'docker' is not yet supported via dispatch`, exit `8` |
+| `--orchestrator libvirt` | `error [dependency_fault]: orchestrator 'libvirt' is not yet supported via dispatch; available: docker, local_fs`, exit `8` |
 | non-file artifact (`oci://...`) without `--digest` | usage error, exit `2` |
 | `--target nope` | `unknown_target` is only raised by `targets show`; `deploy` records whatever id you pass for `local_fs` |
+
+Deploy a container with `docker` (local daemon only: `--host` must be `local` or `localhost`, otherwise `invalid_input` on `host_id`). It requires `--kind oci_image`, an `oci://` URI or `name:version`, and an explicit `--digest`. `--dry-run` prints the planned `docker run` command in warnings and never runs docker:
+
+```bash
+$D deploy --target web --orchestrator docker --kind oci_image --artifact oci://registry.example/app:1.0 --name app --version 1.0 --digest sha256:<64 hex> --port 8080:18080 --env MODE=dev --dry-run
+```
 
 ## Provision a toolchain on a Linux host
 

@@ -130,6 +130,6 @@ def test_deploy_errors(tmp_path) -> None:
     base = {"target_id": "local.fs", "artifact": art}
     assert run("deploy", base, workdir=tmp_path)["error"]["code"] == "invalid_input"
     assert run("deploy", {**base, "orchestrator": "zzz"}, workdir=tmp_path)["error"]["code"] == "unknown_orchestrator"
-    assert run("deploy", {**base, "orchestrator": "docker"}, workdir=tmp_path)["error"]["code"] == "dependency_fault"
+    assert run("deploy", {**base, "orchestrator": "libvirt"}, workdir=tmp_path)["error"]["code"] == "dependency_fault"
     assert run("deploy", {"target_id": "t"}, workdir=tmp_path)["error"]["code"] == "invalid_input"
     assert run("manage.status", {"handle": {}})["error"]["code"] == "invalid_input"

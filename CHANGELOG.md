@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- deploy/manage dispatch now reaches the docker orchestrator (local daemon only); new deploy flags --port, --env, --restart.
 - Authenticated LAN MCP/HTTP control plane (ADR 0003 option B): `devenv-lan` on `:8791` exposes full MCP tools via `POST /api/command` with the same Bearer / bind rules as `devenv-lab-catalog`
 - Catalog entry `devenv.mcp.lan` marked `available` with `transport: lan_mcp`
 - Streamable MCP on `devenv-lan`: `GET|POST /mcp` (JSON-RPC; SSE when preferred)

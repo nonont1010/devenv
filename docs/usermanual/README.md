@@ -45,7 +45,7 @@ A task-by-task manual for operating `devenv`, the facade lab control plane. Ever
 | Area | Status |
 |---|---|
 | Inventory, targets, doctor, driver listing | Built |
-| `deploy` / `manage` | Built for `local_fs` only |
+| `deploy` / `manage` | Built for `local_fs` and `docker` (local daemon only) |
 | `provision host` | Built, Linux only |
 | Capacity `place()` | Built as a Python API; no CLI command |
 | 10 orchestrators / 7 guests | 1 + 3 stable; most others beta; `proxmox`, `openbsd_qemu`, `linux_proxmox` scaffold |

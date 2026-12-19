@@ -103,7 +103,7 @@ devenv [--json] [--root DIR] [--local FILE] COMMAND ...
 | `devenv targets show TARGET_ID` | positional id | e.g. `linux.amd64.docker` |
 | `devenv orchestrators list` / `guests list` | — | Use `--json` to see `maturity`, platforms |
 | `devenv doctor` | — | Prints `doctor: ok` or `doctor: degraded`; **exit 0 either way** — read `data.ok` |
-| `devenv deploy` | `--target ID` `--artifact URI_OR_PATH` (both required); `--kind` (default `file`), `--name`, `--version` (default `0`), `--digest`, `--orchestrator` (default `local_fs`), `--host`, `--dest`, `--dry-run`, `--workdir DIR` | Only `local_fs` works today. File artifacts get a computed `sha256` digest; other kinds require `--digest` |
+| `devenv deploy` | `--target ID` `--artifact URI_OR_PATH` (both required); `--kind` (default `file`), `--name`, `--version` (default `0`), `--digest`, `--orchestrator` (default `local_fs`), `--host`, `--dest`, `--dry-run`, `--workdir DIR`, `--port CONTAINER:HOST` (repeatable), `--env KEY=VALUE` (repeatable), `--restart POLICY` (`no`, `on-failure`, `unless-stopped`, `always`) | `local_fs` and `docker` (local daemon, `--host local`) work today. File artifacts get a computed `sha256` digest; other kinds require `--digest`. `--port`, `--env`, `--restart` apply to `docker` |
 | `devenv manage status` | handle: `--handle-json JSON` **or** `--orchestrator --target-id --host-id --id --created-at` | Handle comes from `deploy --json` |
 | `devenv manage destroy` | same handle options, plus `--force` | Idempotent |
 | `devenv provision host` | `--host ID` (required), `--stack a,b,c`, `--dry-run`, `--force` | Linux hosts only |

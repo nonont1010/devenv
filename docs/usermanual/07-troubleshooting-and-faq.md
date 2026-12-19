@@ -32,7 +32,7 @@
 | 5 | `unknown_orchestrator` | `unknown orchestrator: 'x'` | `devenv orchestrators list` |
 | 6 | `unsupported_platform` | `provision.host supports linux only` | Host is not Linux |
 | 7 | `missing_tool` | driver reports a required executable absent | Install it or set the relevant `DEVENV_*_ROOT` |
-| 8 | `dependency_fault` | `orchestrator 'docker' is not yet supported via dispatch; only 'local_fs' is available` | Known limitation — see [ch. 4](04-deploy-and-manage.md#what-works-today) |
+| 8 | `dependency_fault` | `orchestrator 'libvirt' is not yet supported via dispatch; available: docker, local_fs` | Known limitation — see [ch. 4](04-deploy-and-manage.md#what-works-today) |
 | 8 | `dependency_fault` | `SSH unreachable: <target>` | Network, alias, or `reach.ssh` problem (retryable) |
 | 9 | `timeout` | substrate call exceeded its limit | Retry; check host load |
 | 10 | `authz` | `literal token values are not accepted; use token_env …` | Pass an env var *name* |
@@ -96,8 +96,8 @@ No. `devenv` is a placement and uniform-surface layer. It can call `iacforge` th
 **Can I run `devenv build`, `devenv test`, or a pipeline?**
 `devenv pipeline run|status` is available (verify-gated stages — [pipelines](../user/pipelines.md)). Local FS `registry publish|pull` is built ([registry](../user/registry.md)); remote Nexus/OCI and standalone `build`/`test` are still planned.
 
-**Why can I only deploy through `local_fs`?**
-`dispatch` currently wires `deploy`/`manage` to that driver. The other nine drivers implement the contract and are tested with fakes, but are not routed yet.
+**Why can I only deploy through `local_fs` and `docker`?**
+`dispatch` currently wires `deploy`/`manage` to those two drivers (`docker` only against the local daemon). The other eight drivers implement the contract and are tested with fakes, but are not routed yet.
 
 **What do stable / beta / scaffold mean?**
 Driver maturity as reported by `devenv orchestrators list --json`. Stable and beta both mean "passes the offline contract suite"; scaffold means state-only or partial. None are proven against a live lab by CI. See [EVIDENCE](../EVIDENCE.md#maturity-labels).

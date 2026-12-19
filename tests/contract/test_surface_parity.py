@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "fixtures" / "lab.local.yaml"
 
 _TIMING_KEYS = frozenset({"started_at", "finished_at"})
+_OCI_ART = {"kind": "oci_image", "name": "example/app", "version": "1.0.0",
+            "digest": "sha256:" + "a" * 64, "uri": "oci://registry.invalid/example/app:1.0.0"}
 
 
 def _strip_timing(env: dict[str, Any]) -> dict[str, Any]:
@@ -126,7 +128,51 @@ PARITY_CASES: tuple[ParityCase, ...] = (
         {"target_id": "nope.not.a.target"},
         ["targets", "show", "nope.not.a.target"],
     ),
+    ParityCase(
+        "deploy.docker_remote_host_rejected",
+        "deploy",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "docker",
+         "host_id": "linux-farm-01", "dry_run": True},
+        "devenv_deploy",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "docker",
+         "host_id": "linux-farm-01", "dry_run": True},
+        ["deploy", "--target", "linux.amd64.docker", "--artifact", _OCI_ART["uri"],
+         "--kind", "oci_image", "--name", _OCI_ART["name"], "--version", _OCI_ART["version"],
+         "--digest", _OCI_ART["digest"], "--orchestrator", "docker", "--host", "linux-farm-01",
+         "--dry-run"],
+    ),
+    ParityCase(
+        "deploy.libvirt_not_dispatchable",
+        "deploy",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "libvirt",
+         "dry_run": True},
+        "devenv_deploy",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "libvirt",
+         "dry_run": True},
+        ["deploy", "--target", "linux.amd64.docker", "--artifact", _OCI_ART["uri"],
+         "--kind", "oci_image", "--name", _OCI_ART["name"], "--version", _OCI_ART["version"],
+         "--digest", _OCI_ART["digest"], "--orchestrator", "libvirt", "--dry-run"],
+    ),
 )
+
+
+def test_docker_dry_run_same_shape_across_surfaces() -> None:
+    core_args = {"target_id": "web", "artifact": _OCI_ART, "orchestrator": "docker",
+                 "config": {"ports": {"8080": "18080"}, "env": {"MODE": "test"}}, "dry_run": True}
+    core = run_core("deploy", core_args)
+    mcp = run_mcp("devenv_deploy", core_args)
+    _rc, cli = run_cli(["deploy", "--target", "web", "--artifact", _OCI_ART["uri"],
+                        "--kind", "oci_image", "--name", _OCI_ART["name"],
+                        "--version", _OCI_ART["version"], "--digest", _OCI_ART["digest"],
+                        "--orchestrator", "docker", "--port", "8080:18080", "--env", "MODE=test",
+                        "--dry-run"])
+    for env in (core, mcp, cli):
+        validate_envelope(env)
+        assert env["ok"] and env["data"]["dry_run"] is True
+        h = env["data"]["handle"]
+        assert (h["orchestrator"], h["host_id"], h["id"]) == ("docker", "local", "devenv-local-web")
+        assert env["data"]["endpoints"] == {"tcp/8080": "127.0.0.1:18080"}
+        assert "-p 127.0.0.1:18080:8080" in env["data"]["warnings"][0]
 
 
 @pytest.mark.parametrize("case", PARITY_CASES, ids=[c.id for c in PARITY_CASES])
