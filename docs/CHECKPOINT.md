@@ -1,13 +1,13 @@
 ---
-status: READY — docker deploy/manage dispatch implemented, verified, UNCOMMITTED
-next: review + commit docker dispatch slice; then next orchestrator (libvirt or kubernetes) through dispatch
+status: READY — docker deploy/manage dispatch shipped (61dd239), pushed
+next: next orchestrator (libvirt or kubernetes) through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
 # Checkpoint — devenv — 2026-12-18
 
-**Status:** READY — docker dispatch slice done and gated; not committed (user did not ask)  
-**Branch:** `main` @ `032caa0` (synced with `origin/main`)  
+**Status:** READY — docker dispatch slice committed (`61dd239`) and pushed  
+**Branch:** `main` (synced with `origin/main`); working tree clean  
 **Background:** none
 
 ## 1. Goal (user words)

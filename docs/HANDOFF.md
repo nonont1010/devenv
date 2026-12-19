@@ -1,16 +1,16 @@
 ---
-status: READY — docker dispatch slice verified, awaiting commit
-next: commit docker dispatch; then libvirt or kubernetes through dispatch
+status: READY — docker dispatch shipped (61dd239), pushed
+next: libvirt or kubernetes through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
 # Handoff — devenv — 2026-12-18
 
-**Branch:** `main` @ `032caa0` + uncommitted docker dispatch slice  
+**Branch:** `main`, synced with `origin/main`, clean  
 **Evidence:** om1 `PASS 53/53 25s` (smoke,unit,integration,contract,security,system)  
 **Resume:** read `docs/CHECKPOINT.md`, verify `git status`, then commit (if user approves) and pick the next orchestrator.
 
-## Shipped this cycle (uncommitted)
+## Shipped this cycle (`61dd239`)
 
 - `deploy` / `manage status|destroy` dispatch to `docker` (local daemon only; non-local `host_id` → `invalid_input`).
 - CLI `deploy --port C:H --env K=V --restart POLICY`.
