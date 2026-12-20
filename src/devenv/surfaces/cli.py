@@ -401,6 +401,8 @@ def deploy_cmd(
         None, "--port", help="CONTAINER:HOST port, bound to 127.0.0.1 (docker; repeatable)."),
     env: list[str] | None = typer.Option(None, "--env", help="KEY=VALUE (docker; repeatable)."),
     restart: str | None = typer.Option(None, "--restart", help="Restart policy (docker)."),
+    config_json: str | None = typer.Option(
+        None, "--config-json", help='Driver config JSON object, e.g. \'{"vm_name": "dev1"}\' (libvirt).'),
     dry_run: bool = typer.Option(False, "--dry-run"),
     workdir: Path | None = typer.Option(
         None,
@@ -420,6 +422,14 @@ def deploy_cmd(
     if host is not None:
         args["host_id"] = host
     config: dict[str, Any] = {}
+    if config_json is not None:
+        try:
+            parsed = json.loads(config_json)
+        except ValueError as exc:
+            raise typer.BadParameter(f"--config-json is not valid JSON: {exc}") from exc
+        if not isinstance(parsed, dict):
+            raise typer.BadParameter("--config-json must be a JSON object")
+        config.update(parsed)
     if dest is not None:
         config["dest"] = dest
     if port:
@@ -442,6 +452,9 @@ def manage_status(
     host_id: str | None = typer.Option(None, "--host-id"),
     handle_id: str | None = typer.Option(None, "--id"),
     created_at: str | None = typer.Option(None, "--created-at", help="Required with discrete handle fields."),
+    workdir: Path | None = typer.Option(
+        None, "--workdir", file_okay=False, dir_okay=True, resolve_path=True,
+        help="State dir used at deploy time (libvirt default: <repo>/target/devenv)."),
 ) -> None:
     handle = _handle_from_cli(
         handle_json,
@@ -451,7 +464,7 @@ def manage_status(
         handle_id=handle_id,
         created_at=created_at,
     )
-    _run(ctx, "manage.status", {"handle": handle})
+    _run(ctx, "manage.status", {"handle": handle}, workdir=workdir)
 
 
 @provision_app.command("host")
@@ -482,6 +495,9 @@ def manage_destroy(
     handle_id: str | None = typer.Option(None, "--id"),
     created_at: str | None = typer.Option(None, "--created-at"),
     force: bool = typer.Option(False, "--force"),
+    workdir: Path | None = typer.Option(
+        None, "--workdir", file_okay=False, dir_okay=True, resolve_path=True,
+        help="State dir used at deploy time (libvirt default: <repo>/target/devenv)."),
 ) -> None:
     handle = _handle_from_cli(
         handle_json,
@@ -491,7 +507,7 @@ def manage_destroy(
         handle_id=handle_id,
         created_at=created_at,
     )
-    _run(ctx, "manage.destroy", {"handle": handle, "force": force})
+    _run(ctx, "manage.destroy", {"handle": handle, "force": force}, workdir=workdir)
 
 
 @pipeline_app.command("run")

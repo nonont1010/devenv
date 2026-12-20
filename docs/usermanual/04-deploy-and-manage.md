@@ -7,6 +7,7 @@
 - [What works today](#what-works-today)
 - [Deploy](#deploy)
 - [Deploy a container with docker](#deploy-a-container-with-docker)
+- [Deploy a VM with libvirt](#deploy-a-vm-with-libvirt)
 - [Handles](#handles)
 - [Status and destroy](#status-and-destroy)
 - [Artifacts](#artifacts)
@@ -18,13 +19,13 @@
 
 | Command | Status |
 |---|---|
-| `devenv deploy` | **Built** — `local_fs` and `docker` (local daemon only) |
-| `devenv manage status` | **Built** — `local_fs`, `docker` |
-| `devenv manage destroy` | **Built** — `local_fs`, `docker`, idempotent |
-| `deploy --orchestrator kubernetes\|libvirt\|…` | **Not dispatchable yet** → `dependency_fault`, exit `8` |
+| `devenv deploy` | **Built** — `local_fs`, `docker` (local daemon only), `libvirt` (local host only) |
+| `devenv manage status` | **Built** — `local_fs`, `docker`, `libvirt` |
+| `devenv manage destroy` | **Built** — `local_fs`, `docker`, `libvirt`, idempotent |
+| `deploy --orchestrator kubernetes\|parallels\|…` | **Not dispatchable yet** → `dependency_fault`, exit `8` |
 | `manage logs`, `manage exec` | **Not in CLI** (drivers implement them; dispatch does not expose them) |
 
-`docker` is dispatchable (local daemon only). The other eight orchestrator drivers exist as modules with contract tests, but `dispatch` does not route `deploy`/`manage` to them yet.
+`docker` is dispatchable (local daemon only), and `libvirt` is dispatchable (local host only). The other seven orchestrator drivers exist as modules with contract tests, but `dispatch` does not route `deploy`/`manage` to them yet.
 
 ## Deploy
 
@@ -59,7 +60,8 @@ $D --json deploy --target local.fs --artifact /tmp/devenv-demo.txt --workdir "$W
 | `--target ID` (required) | Target id recorded in the handle (for `local_fs` any safe id works; use real ids from `targets list`) |
 | `--artifact URI_OR_PATH` (required) | Local path or `file://` URI for files |
 | `--kind` (default `file`), `--name`, `--version` (default `0`), `--digest` | Artifact metadata; `sha256` digest is computed for local files |
-| `--orchestrator` (default `local_fs`) | `local_fs` or `docker`; others return `dependency_fault` |
+| `--orchestrator` (default `local_fs`) | `local_fs`, `docker`, or `libvirt`; others return `dependency_fault` |
+| `--config-json JSON` | JSON object of VM settings for `libvirt` (MCP: `config`); see [Deploy a VM with libvirt](#deploy-a-vm-with-libvirt) |
 | `--host ID` | Recorded in the handle (default `local`) |
 | `--dest REL_PATH` | Destination under the payload directory (path-confined) |
 | `--workdir DIR` | Where state lives; default is a fresh temp dir |
@@ -73,6 +75,19 @@ Keep `--workdir` stable if you want to find the deployment later; the default te
 
 ```bash
 $D deploy --target web --orchestrator docker --kind oci_image --artifact oci://registry.example/app:1.0 --name app --version 1.0 --digest sha256:<64 hex> --port 8080:18080 --env MODE=dev --dry-run
+```
+
+## Deploy a VM with libvirt
+
+`--orchestrator libvirt` is a facade over the sibling `lin-devvm` / `win-devvm` scripts and runs on the local host only. `--host` must be `local` (or `localhost`); any other value returns `invalid_input` with path `host_id`. The script root comes from `DEVENV_LIN_DEVVM_ROOT` (Linux guests) or `DEVENV_WIN_DEVVM_ROOT` (guests starting with `win`, or guest driver `windows`); if the variable is unset, the command returns `missing_tool`.
+
+VM settings go in `--config-json '<JSON object>'` (MCP: `config`). `vm_name` is required and must match `^[a-z][a-z0-9-]{0,62}$`. Optional keys, with defaults: `guest` (`ubuntu`), `role` (`dev`), `ram_mb` (`8192`), `vcpus` (`4`), `disk_gb` (`40`), `force` (bool), and `guest_driver`. Unknown keys return `invalid_input`. The artifact kind is `file`, `vm_image`, or `oci_image`, and `--digest` must be `sha256:<64 hex>`.
+
+State lives in `<workdir>/libvirt/<target_id>/`: a `state.json` marker and `events.log`, with VM files under `vm/`. Without `--workdir`, libvirt uses the stable default `<repo>/target/devenv`, so redeploying the same config is a no-op and a changed config reprovisions. Pass the same `--workdir` to `manage status` and `manage destroy`. A handle whose id is outside `<workdir>/libvirt/` is refused with `invalid_input` on `handle.id`. A provision failure returns `dependency_fault` with the script's stderr. Health in `manage status` comes from the state marker. `--dry-run` never runs the scripts.
+
+```bash
+export DEVENV_LIN_DEVVM_ROOT=/path/to/lin-devvm
+$D deploy --target linux.dev --orchestrator libvirt --kind vm_image --artifact https://images.example/ubuntu-base.qcow2 --name ubuntu-base --version 1.0.0 --digest sha256:<64 hex> --config-json '{"vm_name": "dev1", "guest": "ubuntu", "ram_mb": 8192}' --dry-run
 ```
 
 ## Handles
@@ -101,6 +116,8 @@ $D manage status  --handle-json "$H"   # phase=stopped healthy=False
 $D manage destroy --handle-json "$H" --force
 ```
 
+For `libvirt` deployments, pass `--workdir DIR` to `manage status` and `manage destroy` with the same value used at deploy time.
+
 `destroy` refuses forged handles and directories without the driver's state marker (path confinement; see `tests/security/test_path_confine.py`).
 
 ## Artifacts
@@ -118,7 +135,8 @@ $D --json guests list | jq -r '.data.guests[] | [.name,.maturity] | @tsv'
 |---|---|---|
 | `local_fs` | stable | jailed copy (dispatchable) |
 | `docker` | beta | `docker` CLI (dispatchable; local daemon only) |
-| `kubernetes`, `libvirt`, `parallels`, `qemu_bsd`, `tart`, `cvm`, `iacforge` | beta | `kubectl`, `lin-devvm`/`win-devvm`, `tart`, `cvm`, `iacforge` |
+| `libvirt` | beta | `lin-devvm` / `win-devvm` (dispatchable; local host only) |
+| `kubernetes`, `parallels`, `qemu_bsd`, `tart`, `cvm`, `iacforge` | beta | `kubectl`, `lin-devvm`/`win-devvm`, `tart`, `cvm`, `iacforge` |
 | `proxmox` | scaffold | state-only |
 
 | Guest | Maturity |

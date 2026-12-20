@@ -28,8 +28,9 @@ __all__ = ["Command", "dispatch", "COMMANDS"]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SECRET_FLAGS = ("token", "password", "signing_identity")
 _DEFAULT_ORCH = "local_fs"
-_DISPATCH_ORCHS = frozenset({"local_fs", "docker"})
-_LOCAL_ONLY_ORCHS = frozenset({"docker"})
+_DISPATCH_ORCHS = frozenset({"local_fs", "docker", "libvirt"})
+_LOCAL_ONLY_ORCHS = frozenset({"docker", "libvirt"})
+_STATEFUL_ORCHS = frozenset({"libvirt"})
 _LOCAL_HOST_IDS = frozenset({"local", "localhost"})
 
 
@@ -222,15 +223,36 @@ def _driver(c: _Ctx, name: str, host_id: str):
         raise DevenvError("unknown_orchestrator", f"unknown orchestrator: {name!r}")
     if name in _LOCAL_ONLY_ORCHS and host_id not in _LOCAL_HOST_IDS:
         raise _bad(
-            f"orchestrator {name!r} drives the local daemon only; host_id must be 'local', got {host_id!r}",
+            f"orchestrator {name!r} drives the local host only; host_id must be 'local', got {host_id!r}",
             "host_id",
         )
     runner = c.args.get("_runner")
-    if name == "docker" and callable(getattr(runner, "run", None)):
-        from ..orchestrators.docker import DockerDriver
+    if callable(getattr(runner, "run", None)):
+        if name == "docker":
+            from ..orchestrators.docker import DockerDriver
 
-        return DockerDriver(runner=runner)
+            return DockerDriver(runner=runner)
+        if name == "libvirt":
+            from ..orchestrators.libvirt import LibvirtDriver
+
+            return LibvirtDriver(runner, tool_root=c.args.get("_tool_root"))
     return get_driver(name)
+
+
+def _workdir(c: _Ctx, orch: str) -> Path:
+    if c.workdir is not None:
+        return c.workdir
+    if orch in _STATEFUL_ORCHS:
+        return c.root / "target" / "devenv"
+    return Path(tempfile.mkdtemp(prefix="devenv-dispatch-"))
+
+
+def _confine_handle(c: _Ctx, h) -> None:
+    if h.orchestrator not in _STATEFUL_ORCHS:
+        return
+    base = (_workdir(c, h.orchestrator) / h.orchestrator).resolve()
+    if not Path(h.id).resolve().is_relative_to(base):
+        raise _bad(f"handle.id must live under the {h.orchestrator} state dir {base}", "handle.id")
 
 
 def _artifact(raw: Any):
@@ -282,7 +304,7 @@ def _deploy(c: _Ctx) -> dict:
         raise _bad("config must be an object", "config")
     c.host = host_id
     driver = _driver(c, orch, host_id)
-    workdir = c.workdir or Path(tempfile.mkdtemp(prefix="devenv-dispatch-"))
+    workdir = _workdir(c, orch)
     req = DeployRequest(target_id, host_id, artifact, dict(config), workdir, bool(a.get("dry_run", False)))
     res = driver.deploy(req)
     data = {
@@ -298,7 +320,9 @@ def _manage_status(c: _Ctx) -> dict:
     started = utc_now_iso()
     h = _handle(c.args.get("handle"))
     c.host = h.host_id
-    st = _driver(c, h.orchestrator, h.host_id).status(h)
+    driver = _driver(c, h.orchestrator, h.host_id)
+    _confine_handle(c, h)
+    st = driver.status(h)
     data = {"handle": _handle_dict(h), "phase": st.phase, "healthy": st.healthy,
             "message": st.message, "raw": dict(st.raw)}
     return ok_envelope("manage status", data, host=h.host_id, started_at=started)
@@ -308,7 +332,9 @@ def _manage_destroy(c: _Ctx) -> dict:
     started = utc_now_iso()
     h = _handle(c.args.get("handle"))
     c.host = h.host_id
-    _driver(c, h.orchestrator, h.host_id).destroy(h, force=bool(c.args.get("force", False)))
+    driver = _driver(c, h.orchestrator, h.host_id)
+    _confine_handle(c, h)
+    driver.destroy(h, force=bool(c.args.get("force", False)))
     return ok_envelope("manage destroy", {"handle": _handle_dict(h), "destroyed": True},
                        host=h.host_id, started_at=started)
 

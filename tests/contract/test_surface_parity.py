@@ -142,16 +142,16 @@ PARITY_CASES: tuple[ParityCase, ...] = (
          "--dry-run"],
     ),
     ParityCase(
-        "deploy.libvirt_not_dispatchable",
+        "deploy.kubernetes_not_dispatchable",
         "deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "libvirt",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "kubernetes",
          "dry_run": True},
         "devenv_deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "libvirt",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "kubernetes",
          "dry_run": True},
         ["deploy", "--target", "linux.amd64.docker", "--artifact", _OCI_ART["uri"],
          "--kind", "oci_image", "--name", _OCI_ART["name"], "--version", _OCI_ART["version"],
-         "--digest", _OCI_ART["digest"], "--orchestrator", "libvirt", "--dry-run"],
+         "--digest", _OCI_ART["digest"], "--orchestrator", "kubernetes", "--dry-run"],
     ),
 )
 
@@ -173,6 +173,27 @@ def test_docker_dry_run_same_shape_across_surfaces() -> None:
         assert (h["orchestrator"], h["host_id"], h["id"]) == ("docker", "local", "devenv-local-web")
         assert env["data"]["endpoints"] == {"tcp/8080": "127.0.0.1:18080"}
         assert "-p 127.0.0.1:18080:8080" in env["data"]["warnings"][0]
+
+
+def test_libvirt_dry_run_same_shape_across_surfaces() -> None:
+    art = {"kind": "vm_image", "name": "ubuntu-base", "version": "1.0.0", "digest": "sha256:" + "0" * 64,
+           "uri": "https://images.invalid/ubuntu-base-1.0.0.qcow2"}
+    cfg = {"vm_name": "dev1", "guest": "ubuntu", "ram_mb": 4096}
+    core_args = {"target_id": "linux.dev", "artifact": art, "orchestrator": "libvirt", "config": cfg,
+                 "dry_run": True}
+    core = run_core("deploy", core_args)
+    mcp = run_mcp("devenv_deploy", core_args)
+    _rc, cli = run_cli(["deploy", "--target", "linux.dev", "--artifact", art["uri"], "--kind", "vm_image",
+                        "--name", art["name"], "--version", art["version"], "--digest", art["digest"],
+                        "--orchestrator", "libvirt", "--config-json", json.dumps(cfg), "--dry-run"])
+    state_dir = str(ROOT / "target" / "devenv" / "libvirt" / "linux.dev")
+    for env in (core, mcp, cli):
+        validate_envelope(env)
+        assert env["ok"] and env["data"]["dry_run"] is True
+        h = env["data"]["handle"]
+        assert (h["orchestrator"], h["host_id"], h["id"]) == ("libvirt", "local", state_dir)
+        assert env["data"]["endpoints"] == {"vm_name": "dev1", "state_dir": state_dir}
+    assert not Path(state_dir).exists()
 
 
 @pytest.mark.parametrize("case", PARITY_CASES, ids=[c.id for c in PARITY_CASES])
