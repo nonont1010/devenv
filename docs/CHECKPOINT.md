@@ -1,18 +1,18 @@
 ---
-status: READY — libvirt deploy/manage dispatch implemented + verified, UNCOMMITTED
-next: commit+push libvirt slice; then kubernetes through dispatch
+status: READY — libvirt deploy/manage dispatch shipped (`8bd6c83`, pushed)
+next: kubernetes through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
 # Checkpoint — devenv — 2026-12-19
 
-**Status:** READY — libvirt slice gated on om1 (`PASS 54/54 25s`); uncommitted (docker slice `61dd239` already pushed)  
-**Branch:** `main` @ `654a061` + uncommitted libvirt slice  
+**Status:** READY — libvirt slice gated on om1 (`PASS 54/54 25s`) and pushed as `8bd6c83` (docker slice `61dd239`)  
+**Branch:** `main` @ `8bd6c83` + checkpoint docs commits, in sync with `origin/main`  
 **Background:** none
 
 ## 1. Goal (user words)
 
-"go docker" (shipped `61dd239`), then "go libvirt" — wire libvirt through `deploy` / `manage` dispatch.
+"go docker" (shipped `61dd239`), then "go libvirt" (shipped `8bd6c83`) — wire libvirt through `deploy` / `manage` dispatch.
 
 ## 2. Done (with evidence)
 
@@ -24,7 +24,7 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 - Docs swept (16 files incl. CHANGELOG Unreleased) to say `local_fs` + `docker`.
 - **Verify:** om1 `scripts/verify.sh --tier smoke,unit,integration,contract,security,system` → `PASS 53/53 25s` (scratch dir `~/src/software_dev/devenv-verify-docker`, `uv sync --all-extras`).
 
-### libvirt slice (uncommitted)
+### libvirt slice (`8bd6c83`)
 
 - `dispatch.py`: `libvirt` added to `_DISPATCH_ORCHS` and `_LOCAL_ONLY_ORCHS`; `_STATEFUL_ORCHS={libvirt}` default workdir `<repo>/target/devenv` (not mkdtemp: VM disks must not land on tmpfs `/tmp`, and idempotency needs a stable marker); `_confine_handle` refuses handle ids outside `<workdir>/libvirt/` (`invalid_input`, path `handle.id`). Test hooks `_runner` + `_tool_root`.
 - `cli.py`: `deploy --config-json`; `manage status|destroy --workdir`.
@@ -39,7 +39,7 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 ## 4. Uncommitted files
 
-`src/devenv/core/dispatch.py`, `src/devenv/surfaces/cli.py`, `tests/unit/test_dispatch.py`, `tests/unit/test_dispatch_libvirt.py` (new), `tests/contract/test_surface_parity.py`, `README.md`, `CHANGELOG.md`, `docs/**`, `spec/01-software-dev-environment/as-built.md`, plus this checkpoint/handoff.
+None.
 
 ## 5. Still planned
 
@@ -58,6 +58,7 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 ## 7. Next command
 
 ```bash
-git status && git diff --stat
-git add src tests README.md CHANGELOG.md spec docs ':!docs/CHECKPOINT.md' ':!docs/HANDOFF.md' && git commit -m "feat(dispatch): route deploy/manage to libvirt orchestrator (local host)"
+git status && git log --oneline -3
 ```
+
+Then start kubernetes via dispatch (context-scoped `host_id` semantics to decide first).

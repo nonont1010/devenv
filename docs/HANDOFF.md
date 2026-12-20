@@ -1,14 +1,14 @@
 ---
-status: READY — libvirt dispatch verified (om1 PASS 54/54), uncommitted
-next: commit libvirt slice; then kubernetes through dispatch
+status: READY — libvirt dispatch shipped (`8bd6c83`, om1 PASS 54/54)
+next: kubernetes through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
 # Handoff — devenv — 2026-12-19
 
-**Branch:** `main` @ `654a061` + uncommitted libvirt slice  
+**Branch:** `main` @ `8bd6c83` + checkpoint docs commits, in sync with `origin/main`  
 **Evidence:** om1 `PASS 54/54 25s` (smoke,unit,integration,contract,security,system)  
-**Resume:** read `docs/CHECKPOINT.md`, verify `git status`, then commit (if user approves) and pick the next orchestrator.
+**Resume:** read `docs/CHECKPOINT.md`, verify `git status`, then pick the next orchestrator.
 
 ## Shipped this cycle (`61dd239`)
 
@@ -17,7 +17,7 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 - Tests: `tests/unit/test_dispatch_docker.py`, parity cases in `tests/contract/test_surface_parity.py`.
 - Docs + CHANGELOG updated.
 
-## In progress (uncommitted): libvirt via dispatch
+## Shipped (`8bd6c83`): libvirt via dispatch
 
 - Local host only; default state dir `<repo>/target/devenv`; handle ids confined to `<workdir>/libvirt/`.
 - CLI `deploy --config-json`, `manage status|destroy --workdir`.
@@ -35,9 +35,8 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 ## Next
 
-1. Commit + push the libvirt slice (if user approves).
-2. Next orchestrator via dispatch: kubernetes (context-scoped).
-3. Keychain/vault; optional mDNS.
+1. Next orchestrator via dispatch: kubernetes (context-scoped).
+2. Keychain/vault; optional mDNS.
 
 ## Exact next command
 
