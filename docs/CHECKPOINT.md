@@ -1,18 +1,18 @@
 ---
-status: READY — docker deploy/manage dispatch shipped (61dd239), pushed
-next: next orchestrator (libvirt or kubernetes) through dispatch
+status: READY — libvirt deploy/manage dispatch implemented + verified, UNCOMMITTED
+next: commit+push libvirt slice; then kubernetes through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
-# Checkpoint — devenv — 2026-12-18
+# Checkpoint — devenv — 2026-12-19
 
-**Status:** READY — docker dispatch slice committed (`61dd239`) and pushed  
-**Branch:** `main` (synced with `origin/main`); working tree clean  
+**Status:** READY — libvirt slice gated on om1 (`PASS 54/54 25s`); uncommitted (docker slice `61dd239` already pushed)  
+**Branch:** `main` @ `654a061` + uncommitted libvirt slice  
 **Background:** none
 
 ## 1. Goal (user words)
 
-"go docker" — wire the docker orchestrator through `deploy` / `manage` dispatch.
+"go docker" (shipped `61dd239`), then "go libvirt" — wire libvirt through `deploy` / `manage` dispatch.
 
 ## 2. Done (with evidence)
 
@@ -24,6 +24,13 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 - Docs swept (16 files incl. CHANGELOG Unreleased) to say `local_fs` + `docker`.
 - **Verify:** om1 `scripts/verify.sh --tier smoke,unit,integration,contract,security,system` → `PASS 53/53 25s` (scratch dir `~/src/software_dev/devenv-verify-docker`, `uv sync --all-extras`).
 
+### libvirt slice (uncommitted)
+
+- `dispatch.py`: `libvirt` added to `_DISPATCH_ORCHS` and `_LOCAL_ONLY_ORCHS`; `_STATEFUL_ORCHS={libvirt}` default workdir `<repo>/target/devenv` (not mkdtemp: VM disks must not land on tmpfs `/tmp`, and idempotency needs a stable marker); `_confine_handle` refuses handle ids outside `<workdir>/libvirt/` (`invalid_input`, path `handle.id`). Test hooks `_runner` + `_tool_root`.
+- `cli.py`: `deploy --config-json`; `manage status|destroy --workdir`.
+- Tests: `tests/unit/test_dispatch_libvirt.py` (new); not-dispatchable examples moved to `kubernetes`; parity adds libvirt dry-run shape.
+- Docs swept (16 files + CHANGELOG Unreleased).
+
 ## 3. Failed / dead ends (do not repeat)
 
 - om1 rsync with `--exclude .git` breaks `test_bootstrap_local`.
@@ -32,11 +39,12 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 ## 4. Uncommitted files
 
-`docs/CHECKPOINT.md`, `docs/HANDOFF.md`, `src/devenv/core/dispatch.py`, `src/devenv/surfaces/cli.py`, `tests/unit/test_dispatch.py`, `tests/unit/test_dispatch_docker.py` (new), `tests/contract/test_surface_parity.py`, `README.md`, `CHANGELOG.md`, `docs/**` (14), `spec/01-software-dev-environment/as-built.md`.
+`src/devenv/core/dispatch.py`, `src/devenv/surfaces/cli.py`, `tests/unit/test_dispatch.py`, `tests/unit/test_dispatch_libvirt.py` (new), `tests/contract/test_surface_parity.py`, `README.md`, `CHANGELOG.md`, `docs/**`, `spec/01-software-dev-environment/as-built.md`, plus this checkpoint/handoff.
 
 ## 5. Still planned
 
-1. Other orchestrators through dispatch (libvirt, kubernetes, …).
+1. Other orchestrators through dispatch (kubernetes next; then parallels, qemu_bsd, tart, proxmox, cvm, iacforge).
+   Known gap: `local_fs` via MCP still defaults to a mkdtemp workdir (non-stable state).
 2. Keychain / vault secret provider injection.
 3. Optional mDNS (`_devenv._tcp`).
 
@@ -51,5 +59,5 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 ```bash
 git status && git diff --stat
-git add -A src tests docs spec README.md CHANGELOG.md && git commit -m "feat(dispatch): route deploy/manage to docker orchestrator (local daemon)"
+git add src tests README.md CHANGELOG.md spec docs ':!docs/CHECKPOINT.md' ':!docs/HANDOFF.md' && git commit -m "feat(dispatch): route deploy/manage to libvirt orchestrator (local host)"
 ```
