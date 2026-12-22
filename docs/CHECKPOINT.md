@@ -1,64 +1,58 @@
 ---
-status: READY — libvirt deploy/manage dispatch shipped (`8bd6c83`, pushed)
-next: kubernetes through dispatch
+status: READY — kubernetes deploy/manage dispatch committed (`0d4e8b6`), not pushed
+next: push, then parallels through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
-# Checkpoint — devenv — 2026-12-19
+# Checkpoint — devenv — 2026-12-21
 
-**Status:** READY — libvirt slice gated on om1 (`PASS 54/54 25s`) and pushed as `8bd6c83` (docker slice `61dd239`)  
-**Branch:** `main` @ `8bd6c83` + checkpoint docs commits, in sync with `origin/main`  
+**Status:** READY — kubernetes slice gated on om1 (`PASS 55/55 48s`), committed as `0d4e8b6`  
+**Branch:** `main` @ `0d4e8b6` + checkpoint docs commit; ahead of `origin/main` (LICENSE `2512384` + kubernetes slice + docs) — **not pushed**  
 **Background:** none
 
 ## 1. Goal (user words)
 
-"go docker" (shipped `61dd239`), then "go libvirt" (shipped `8bd6c83`) — wire libvirt through `deploy` / `manage` dispatch.
+"go docker" (shipped `61dd239`), "go libvirt" (shipped `8bd6c83`), then "continue" → kubernetes through `deploy` / `manage` dispatch (`0d4e8b6`).
 
 ## 2. Done (with evidence)
 
-- `src/devenv/core/dispatch.py`: `_local_fs_driver` → `_driver(c, name, host_id)`; `_DISPATCH_ORCHS = {local_fs, docker}`.
-  Docker is local-daemon only: `host_id` must be `local`/`localhost`, else `invalid_input` (path `host_id`) — prevents a remote host id silently deploying locally.
-  Test hook `_runner` (must have `.run`) injects `FakeDocker`; MCP already strips `_`-prefixed args.
-- `src/devenv/surfaces/cli.py`: `deploy --port C:H` / `--env K=V` (repeatable), `--restart`.
-- Tests: new `tests/unit/test_dispatch_docker.py` (roundtrip, idempotent redeploy/destroy, dry-run no runner calls, non-local host rejected, daemon down → retryable `dependency_fault`, missing CLI → `missing_tool`, invalid input, handle-id flag smuggling); `test_dispatch.py` now uses `libvirt` for the not-dispatchable case; `test_surface_parity.py` adds docker/libvirt error parity + docker dry-run shape across core/MCP/CLI.
-- Docs swept (16 files incl. CHANGELOG Unreleased) to say `local_fs` + `docker`.
-- **Verify:** om1 `scripts/verify.sh --tier smoke,unit,integration,contract,security,system` → `PASS 53/53 25s` (scratch dir `~/src/software_dev/devenv-verify-docker`, `uv sync --all-extras`).
-
-### libvirt slice (`8bd6c83`)
-
-- `dispatch.py`: `libvirt` added to `_DISPATCH_ORCHS` and `_LOCAL_ONLY_ORCHS`; `_STATEFUL_ORCHS={libvirt}` default workdir `<repo>/target/devenv` (not mkdtemp: VM disks must not land on tmpfs `/tmp`, and idempotency needs a stable marker); `_confine_handle` refuses handle ids outside `<workdir>/libvirt/` (`invalid_input`, path `handle.id`). Test hooks `_runner` + `_tool_root`.
-- `cli.py`: `deploy --config-json`; `manage status|destroy --workdir`.
-- Tests: `tests/unit/test_dispatch_libvirt.py` (new); not-dispatchable examples moved to `kubernetes`; parity adds libvirt dry-run shape.
-- Docs swept (16 files + CHANGELOG Unreleased).
+- Decision (agent's, reversible): kubernetes `host_id` keeps meaning "machine running the tool" → local only, like docker/libvirt. The cluster is picked by optional `config.context` (regex `^[A-Za-z0-9][A-Za-z0-9._@:/-]{0,252}$`, passed as `kubectl --context=<ctx>` before the subcommand), stored in `state.json` and reused by status/logs/exec/destroy and by redeploy's prior delete. Without it kubectl uses the kubeconfig's current context. Context is only added to the config digest when set, so old state stays idempotent.
+- `dispatch.py`: kubernetes in `_DISPATCH_ORCHS`, `_LOCAL_ONLY_ORCHS`, `_STATEFUL_ORCHS` (stable `<repo>/target/devenv`, handle confinement); `_runner` hook → `KubernetesDriver(runner=…)`.
+- `kubernetes.py`: `context` config key; `_target` returns `(ns, name, context)`; `_fake_kubectl` skips `--context=`.
+- `cli.py`: help text only (`--config-json`, `--workdir` mention kubernetes).
+- Tests: new `tests/unit/test_dispatch_kubernetes.py`; parity test `test_kubernetes_dry_run_same_shape_across_surfaces`; not-dispatchable examples now `parallels`.
+- Docs swept (16 files + CHANGELOG Unreleased); new manual section "Deploy to Kubernetes" in `docs/usermanual/04-deploy-and-manage.md`.
+- **Verify:** om1 scratch `~/src/software_dev/devenv-verify-docker`, `scripts/verify.sh --tier smoke,unit,integration,contract,security,system` → `PASS 55/55 48s`.
 
 ## 3. Failed / dead ends (do not repeat)
 
-- om1 rsync with `--exclude .git` breaks `test_bootstrap_local`.
-- om1 main checkout is at `3ec73f8` with local edits (`.env.example`, `CHANGELOG.md`) — do not overwrite; use a scratch dir.
-- Fresh scratch dir needs `uv sync --all-extras` (dev alone fails http/tui/oci stages: "Failed to spawn: pytest", then missing extras).
+- om1 main checkout has local edits — do not overwrite; use the scratch dir (it has its own `.git`; rsync with `--exclude .git --exclude .venv --exclude target`).
+- Fresh scratch dir needs `uv sync --all-extras`.
+- Repo-wide `ruff check src tests` has ~130 pre-existing findings; compare changed files only.
 
 ## 4. Uncommitted files
 
-None.
+None (after the checkpoint docs commit).
 
 ## 5. Still planned
 
-1. Other orchestrators through dispatch (kubernetes next; then parallels, qemu_bsd, tart, proxmox, cvm, iacforge).
+1. Push `main` (needs user OK; includes their LICENSE commit).
+2. Other orchestrators through dispatch: parallels next; then qemu_bsd, tart, proxmox, cvm, iacforge.
    Known gap: `local_fs` via MCP still defaults to a mkdtemp workdir (non-stable state).
-2. Keychain / vault secret provider injection.
-3. Optional mDNS (`_devenv._tcp`).
+3. Keychain / vault secret provider injection.
+4. Optional mDNS (`_devenv._tcp`).
 
 ## 6. Invariants
 
 1. No secrets / personal hostnames in committed config or docs.
 2. Facade over substrates; uniform envelope on all surfaces.
-3. Off-loopback lab surfaces require `DEVENV_LAB_TOKEN` (note: LAN MCP exposes `deploy`, so docker deploy is reachable remotely with the token).
+3. Off-loopback lab surfaces require `DEVENV_LAB_TOKEN` (LAN MCP exposes `deploy`, so docker/libvirt/kubernetes deploy is reachable remotely with the token).
 4. Skipped ≠ passed. 5. OCI remote always requires `DEVENV_REGISTRY_TOKEN`.
 
 ## 7. Next command
 
 ```bash
-git status && git log --oneline -3
+git status && git log --oneline origin/main..HEAD
 ```
 
-Then start kubernetes via dispatch (context-scoped `host_id` semantics to decide first).
+Then push if approved, and start parallels via dispatch.
