@@ -142,16 +142,16 @@ PARITY_CASES: tuple[ParityCase, ...] = (
          "--dry-run"],
     ),
     ParityCase(
-        "deploy.kubernetes_not_dispatchable",
+        "deploy.parallels_not_dispatchable",
         "deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "kubernetes",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "parallels",
          "dry_run": True},
         "devenv_deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "kubernetes",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "parallels",
          "dry_run": True},
         ["deploy", "--target", "linux.amd64.docker", "--artifact", _OCI_ART["uri"],
          "--kind", "oci_image", "--name", _OCI_ART["name"], "--version", _OCI_ART["version"],
-         "--digest", _OCI_ART["digest"], "--orchestrator", "kubernetes", "--dry-run"],
+         "--digest", _OCI_ART["digest"], "--orchestrator", "parallels", "--dry-run"],
     ),
 )
 
@@ -193,6 +193,27 @@ def test_libvirt_dry_run_same_shape_across_surfaces() -> None:
         h = env["data"]["handle"]
         assert (h["orchestrator"], h["host_id"], h["id"]) == ("libvirt", "local", state_dir)
         assert env["data"]["endpoints"] == {"vm_name": "dev1", "state_dir": state_dir}
+    assert not Path(state_dir).exists()
+
+
+def test_kubernetes_dry_run_same_shape_across_surfaces() -> None:
+    cfg = {"namespace": "dev", "name": "web", "context": "kind-lab"}
+    core_args = {"target_id": "web.dev", "artifact": _OCI_ART, "orchestrator": "kubernetes", "config": cfg,
+                 "dry_run": True}
+    core = run_core("deploy", core_args)
+    mcp = run_mcp("devenv_deploy", core_args)
+    _rc, cli = run_cli(["deploy", "--target", "web.dev", "--artifact", _OCI_ART["uri"], "--kind", "oci_image",
+                        "--name", _OCI_ART["name"], "--version", _OCI_ART["version"],
+                        "--digest", _OCI_ART["digest"], "--orchestrator", "kubernetes",
+                        "--config-json", json.dumps(cfg), "--dry-run"])
+    state_dir = str(ROOT / "target" / "devenv" / "kubernetes" / "web.dev")
+    for env in (core, mcp, cli):
+        validate_envelope(env)
+        assert env["ok"] and env["data"]["dry_run"] is True
+        h = env["data"]["handle"]
+        assert (h["orchestrator"], h["host_id"], h["id"]) == ("kubernetes", "local", state_dir)
+        assert env["data"]["endpoints"] == {"namespace": "dev", "deployment": "web"}
+        assert "kubectl create deployment web" in env["data"]["warnings"][0]
     assert not Path(state_dir).exists()
 
 

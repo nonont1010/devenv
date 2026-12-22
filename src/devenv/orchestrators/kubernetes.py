@@ -6,7 +6,9 @@ Layout under ``<workdir>/kubernetes/<target_id>/``::
     events.log   append-only log (fallback for ``logs``)
 
 Credentials: the kubeconfig is taken ONLY from the ``DEVENV_KUBECONFIG`` env
-var (a path) and handed to kubectl as ``KUBECONFIG``. Nothing credential-like is
+var (a path) and handed to kubectl as ``KUBECONFIG``. ``config.context`` picks a
+kubeconfig context; it is recorded in state so status/logs/exec/destroy reach
+the same cluster. Nothing credential-like is
 ever written to state or logs. All CLI access goes through an injectable
 ``Runner``; ``dry_run`` never touches the runner or the filesystem.
 """
@@ -36,7 +38,8 @@ _TARGET_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _DNS_RE = re.compile(r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")
 _IMAGE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:@+-]{0,255}$")
 _SINCE_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z:.+-]{0,63}$")
-_ALLOWED_CONFIG = frozenset({"namespace", "name", "image", "replicas", "manifest"})
+_CONTEXT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@:/-]{0,252}$")
+_ALLOWED_CONFIG = frozenset({"namespace", "name", "image", "replicas", "manifest", "context"})
 
 
 def _dns(v: Any, what: str) -> str:
@@ -50,6 +53,14 @@ def _manifest_rel(v: Any) -> str:
         raise ConfigError("kubernetes: manifest must be a non-empty relative path string")
     if PurePosixPath(v).is_absolute() or any(p in ("..", ".", "") for p in v.split("/")):
         raise PathConfinementError(f"manifest must be relative without '.', '..': {v!r}")
+    return v
+
+
+def _context(v: Any) -> str | None:
+    if v is None:
+        return None
+    if not isinstance(v, str) or not _CONTEXT_RE.match(v):
+        raise ConfigError(f"kubernetes: invalid context {v!r}")
     return v
 
 
@@ -74,7 +85,11 @@ def _validate(config, artifact: ArtifactRef, target_id: str) -> dict[str, Any]:
     image = _image_of(config, artifact)
     if manifest is None and image is None:
         raise ConfigError("kubernetes: need config.image, config.manifest, or an oci_image artifact")
-    return {"namespace": ns, "name": name, "image": image, "replicas": replicas, "manifest": manifest}
+    out = {"namespace": ns, "name": name, "image": image, "replicas": replicas, "manifest": manifest}
+    context = _context(config.get("context"))
+    if context is not None:
+        out["context"] = context
+    return out
 
 
 class KubernetesDriver:
@@ -126,11 +141,12 @@ class KubernetesDriver:
             raise ConfigError(f"kubernetes: invalid {KUBECONFIG_ENV}")
         return {**os.environ, "KUBECONFIG": kc}
 
-    def _kubectl(self, args: list[str], timeout_s: int = 120) -> RunResult:
+    def _kubectl(self, args: list[str], timeout_s: int = 120, context: str | None = None) -> RunResult:
         if self._runner.which("kubectl") is None:
             raise MissingToolError("missing_tool: kubectl not found on PATH")
+        ctx = [f"--context={context}"] if context else []
         try:
-            r = self._runner.run(["kubectl", *args], timeout_s=timeout_s, env=self._env())
+            r = self._runner.run(["kubectl", *ctx, *args], timeout_s=timeout_s, env=self._env())
         except OSError as e:
             raise DriverUnavailableError(f"kubectl could not be executed: {e}") from e
         if r.exit_code == 127:
@@ -190,8 +206,9 @@ class KubernetesDriver:
 
         if mpath is None and prior:  # create is not an update: replace the prior deployment
             self._kubectl(["delete", "deployment", prior.get("name", cfg["name"]),
-                           "-n", prior.get("namespace", cfg["namespace"]), "--ignore-not-found"], 120)
-        r = self._kubectl(cmd, 300)
+                           "-n", prior.get("namespace", cfg["namespace"]), "--ignore-not-found"], 120,
+                          _context(prior.get("context")))
+        r = self._kubectl(cmd, 300, cfg.get("context"))
         if r.exit_code != 0:
             raise OrchestratorError(f"kubectl {cmd[0]} failed: {r.stderr.strip()}")
 
@@ -210,9 +227,9 @@ class KubernetesDriver:
             return DeploymentStatus("stopped", False, "not deployed", {})
         return DeploymentStatus("running", True, "deployment recorded (no live cluster check)", self._load(root))
 
-    def _target(self, root: Path) -> tuple[str, str]:
+    def _target(self, root: Path) -> tuple[str, str, str | None]:
         st = self._load(root)
-        return _dns(st.get("namespace"), "namespace"), _dns(st.get("name"), "name")
+        return _dns(st.get("namespace"), "namespace"), _dns(st.get("name"), "name"), _context(st.get("context"))
 
     def logs(self, handle: DeploymentHandle, *, since: str | None = None, tail: int = 200) -> str:
         if isinstance(tail, bool) or not isinstance(tail, int) or tail < 0:
@@ -222,12 +239,12 @@ class KubernetesDriver:
         root = self._handle_root(handle)
         if root is None:
             return ""
-        ns, name = self._target(root)
+        ns, name, context = self._target(root)
         args = ["logs", f"deployment/{name}", "-n", ns, f"--tail={tail}"]
         if since:
             args.append(f"--since={since}")
         try:
-            r = self._kubectl(args, 60)
+            r = self._kubectl(args, 60, context)
         except (DriverUnavailableError, MissingToolError):
             r = None
         if r is not None and r.exit_code == 0:
@@ -245,8 +262,8 @@ class KubernetesDriver:
         root = self._handle_root(handle)
         if root is None:
             return ExecResult(1, "", "deployment not found")
-        ns, name = self._target(root)
-        r = self._kubectl(["exec", f"deployment/{name}", "-n", ns, "--", *argv], timeout_s)
+        ns, name, context = self._target(root)
+        r = self._kubectl(["exec", f"deployment/{name}", "-n", ns, "--", *argv], timeout_s, context)
         return ExecResult(r.exit_code, r.stdout, r.stderr)
 
     def destroy(self, handle: DeploymentHandle, *, force: bool = False) -> None:
@@ -255,14 +272,14 @@ class KubernetesDriver:
             return
         st = self._load(root)
         try:
-            ns, name = _dns(st.get("namespace"), "namespace"), _dns(st.get("name"), "name")
+            ns, name, context = self._target(root)
             if st.get("manifest"):
                 # state lives at <workdir>/kubernetes/<id>; manifest is relative to <workdir>
                 mpath = self._manifest_path(root.parent.parent, st["manifest"])
                 args = ["delete", "-f", str(mpath), "-n", ns, "--ignore-not-found"]
             else:
                 args = ["delete", "deployment", name, "-n", ns, "--ignore-not-found"]
-            r = self._kubectl(args, 120)
+            r = self._kubectl(args, 120, context)
             if r.exit_code != 0 and "not found" not in (r.stderr + r.stdout).lower() and not force:
                 raise OrchestratorError(f"kubectl delete failed: {r.stderr.strip()}")
         except (DriverUnavailableError, MissingToolError, ConfigError, PathConfinementError):
@@ -277,9 +294,10 @@ DRIVER = KubernetesDriver()
 def _fake_kubectl(argv: list[str]) -> RunResult:
     if argv[0] != "kubectl":
         return RunResult(127, "", "not found")
-    if len(argv) > 1 and argv[1] in {"apply", "create", "get", "logs", "exec", "delete"}:
+    sub = [a for a in argv[1:] if not a.startswith("--context=")][:1]
+    if sub and sub[0] in {"apply", "create", "get", "logs", "exec", "delete"}:
         return RunResult(0, "ok", "")
-    return RunResult(1, "", f"unsupported fake command {argv[1:2]}")
+    return RunResult(1, "", f"unsupported fake command {sub}")
 
 
 def make_test_driver() -> KubernetesDriver:

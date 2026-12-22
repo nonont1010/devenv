@@ -1,6 +1,6 @@
 # Operator Quickstart
 
-> **Status note:** This page describes the target workflow. Built today: `hosts`, `targets`, `orchestrators`, `guests`, `doctor`, `deploy` and `manage status|destroy` (`local_fs`, `docker` (local daemon only), and `libvirt` (local host only)), `provision host`, `pipeline run|status`, and local FS `registry publish|pull`. `devenv build`, `devenv test`, `manage logs|exec`, and remote Nexus/OCI registry are **planned**. For verified commands see the [user manual](../usermanual/README.md) and [How-to](../how-to.md); [Purpose → maturity](../purpose.md#maturity-at-a-glance) is authoritative.
+> **Status note:** This page describes the target workflow. Built today: `hosts`, `targets`, `orchestrators`, `guests`, `doctor`, `deploy` and `manage status|destroy` (`local_fs`, `docker` (local daemon only), `libvirt` (local host only), and `kubernetes` (local `kubectl`)), `provision host`, `pipeline run|status`, and local FS `registry publish|pull`. `devenv build`, `devenv test`, `manage logs|exec`, and remote Nexus/OCI registry are **planned**. For verified commands see the [user manual](../usermanual/README.md) and [How-to](../how-to.md); [Purpose → maturity](../purpose.md#maturity-at-a-glance) is authoritative.
 
 This guide walks through bringing up `devenv` on a local lab using abstract **`host_types`**. Concrete hostnames, SSH aliases, and checkout paths live only in your local gitignored `config/devenv.local.yaml`.
 
@@ -165,7 +165,7 @@ devenv targets show linux.amd64.docker
 
 ### Deploy and Manage (Dry-Run First)
 
-Only the `local_fs`, `docker` (local daemon), and `libvirt` (local host) orchestrators are dispatchable today. (`devenv build` and `devenv test` are planned and not in the CLI.)
+Only the `local_fs`, `docker` (local daemon), `libvirt` (local host), and `kubernetes` (local `kubectl`) orchestrators are dispatchable today. (`devenv build` and `devenv test` are planned and not in the CLI.)
 
 ```bash
 echo hello > /tmp/devenv-demo.txt

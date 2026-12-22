@@ -1,6 +1,6 @@
 # Architecture Sequence Flows
 
-> **Status note:** This page documents the full design. Local FS registry is built — [registry](../user/registry.md); remote Nexus/OCI planned. Trust via mgtls is built — [trust](../user/trust.md). Live system matrix is built (`tests/system/`, opt-in live via `DEVENV_SYSTEM=1`). Not yet built: `build`, `test`, `manage logs|exec`, guest `ssh/provision` commands, keychain/vault secret resolution. Pipeline runner is built — [pipelines](../user/pipelines.md). `deploy`/`manage` dispatch to `local_fs`, `docker` (local daemon only), and `libvirt` (local host only). See [Architecture → as-built vs planned](../architecture.md#as-built-vs-planned).
+> **Status note:** This page documents the full design. Local FS registry is built — [registry](../user/registry.md); remote Nexus/OCI planned. Trust via mgtls is built — [trust](../user/trust.md). Live system matrix is built (`tests/system/`, opt-in live via `DEVENV_SYSTEM=1`). Not yet built: `build`, `test`, `manage logs|exec`, guest `ssh/provision` commands, keychain/vault secret resolution. Pipeline runner is built — [pipelines](../user/pipelines.md). `deploy`/`manage` dispatch to `local_fs`, `docker` (local daemon only), `libvirt` (local host only), and `kubernetes` (local `kubectl`). See [Architecture → as-built vs planned](../architecture.md#as-built-vs-planned).
 
 This document traces the six primary runtime workflows in `devenv`: **build**, **test**, **deploy**, **manage**, **secret injection**, and **capacity placement**.
 

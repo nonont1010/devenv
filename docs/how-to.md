@@ -89,7 +89,7 @@ No `jq`? Use `python3 -c 'import sys,json; ...'` on the same JSON.
 
 ## Deploy a file, check it, destroy it
 
-Three orchestrators are reachable through `deploy` today: `local_fs` (copies the artifact into a jailed workdir), `docker` (local daemon only), and `libvirt` (local host only). See the examples below the table.
+Four orchestrators are reachable through `deploy` today: `local_fs` (copies the artifact into a jailed workdir), `docker` (local daemon only), `libvirt` (local host only), and `kubernetes` (local `kubectl`; cluster via `config.context`). See the examples below the table.
 
 ```bash
 echo hello > /tmp/devenv-demo.txt
@@ -115,7 +115,7 @@ Common errors:
 
 | Input | Result |
 |---|---|
-| `--orchestrator kubernetes` | `error [dependency_fault]: orchestrator 'kubernetes' is not yet supported via dispatch; available: docker, libvirt, local_fs`, exit `8` |
+| `--orchestrator parallels` | `error [dependency_fault]: orchestrator 'parallels' is not yet supported via dispatch; available: docker, kubernetes, libvirt, local_fs`, exit `8` |
 | non-file artifact (`oci://...`) without `--digest` | usage error, exit `2` |
 | `--target nope` | `unknown_target` is only raised by `targets show`; `deploy` records whatever id you pass for `local_fs` |
 

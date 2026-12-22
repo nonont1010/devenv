@@ -402,7 +402,7 @@ def deploy_cmd(
     env: list[str] | None = typer.Option(None, "--env", help="KEY=VALUE (docker; repeatable)."),
     restart: str | None = typer.Option(None, "--restart", help="Restart policy (docker)."),
     config_json: str | None = typer.Option(
-        None, "--config-json", help='Driver config JSON object, e.g. \'{"vm_name": "dev1"}\' (libvirt).'),
+        None, "--config-json", help='Driver config JSON object, e.g. \'{"vm_name": "dev1"}\' (libvirt, kubernetes).'),
     dry_run: bool = typer.Option(False, "--dry-run"),
     workdir: Path | None = typer.Option(
         None,
@@ -454,7 +454,7 @@ def manage_status(
     created_at: str | None = typer.Option(None, "--created-at", help="Required with discrete handle fields."),
     workdir: Path | None = typer.Option(
         None, "--workdir", file_okay=False, dir_okay=True, resolve_path=True,
-        help="State dir used at deploy time (libvirt default: <repo>/target/devenv)."),
+        help="State dir used at deploy time (libvirt/kubernetes default: <repo>/target/devenv)."),
 ) -> None:
     handle = _handle_from_cli(
         handle_json,
@@ -497,7 +497,7 @@ def manage_destroy(
     force: bool = typer.Option(False, "--force"),
     workdir: Path | None = typer.Option(
         None, "--workdir", file_okay=False, dir_okay=True, resolve_path=True,
-        help="State dir used at deploy time (libvirt default: <repo>/target/devenv)."),
+        help="State dir used at deploy time (libvirt/kubernetes default: <repo>/target/devenv)."),
 ) -> None:
     handle = _handle_from_cli(
         handle_json,

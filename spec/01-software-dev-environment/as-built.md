@@ -84,13 +84,13 @@ This document. Maturity tables in `docs/purpose.md`, `docs/HANDOFF.md`, and the 
 - Schemas loaded from `spec/.../contracts` via path / `DEVENV_CONTRACTS_DIR`.
 - Contract doctor probes a platform from `driver.platforms` (not hard-coded linux).
 - Trust v1: HMAC over digests keyed by `DEVENV_SIGNING_IDENTITY`; CA issue/apply stays in `mgtls`.
-- `deploy` / `manage` through dispatch reach `local_fs`, `docker` (local daemon only), and `libvirt` (local host only); other orchestrators are driver+contract tested.
+- `deploy` / `manage` through dispatch reach `local_fs`, `docker` (local daemon only), `libvirt` (local host only), and `kubernetes` (local `kubectl`; cluster via `config.context`); other orchestrators are driver+contract tested.
 
 ## Explicitly still planned (not this milestone)
 
 | Item | Notes |
 |---|---|
-| Broader `deploy` / `manage` beyond `local_fs`, `docker`, and `libvirt` | Drivers exist; dispatch still `local_fs`, `docker`, and `libvirt` only |
+| Broader `deploy` / `manage` beyond `local_fs`, `docker`, `libvirt`, and `kubernetes` | Drivers exist; dispatch still `local_fs`, `docker`, `libvirt`, and `kubernetes` only |
 | Keychain / vault injection | Env/`path_env` names only today |
 | Optional mDNS `_devenv._tcp` | Deferred |
 | `manage logs|exec`, guest `ssh/provision` CLI | Drivers have primitives; surfaces deferred |

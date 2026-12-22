@@ -28,9 +28,10 @@ __all__ = ["Command", "dispatch", "COMMANDS"]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SECRET_FLAGS = ("token", "password", "signing_identity")
 _DEFAULT_ORCH = "local_fs"
-_DISPATCH_ORCHS = frozenset({"local_fs", "docker", "libvirt"})
-_LOCAL_ONLY_ORCHS = frozenset({"docker", "libvirt"})
-_STATEFUL_ORCHS = frozenset({"libvirt"})
+_DISPATCH_ORCHS = frozenset({"local_fs", "docker", "libvirt", "kubernetes"})
+# host_id names the machine running the tool; the kubernetes cluster is config.context
+_LOCAL_ONLY_ORCHS = frozenset({"docker", "libvirt", "kubernetes"})
+_STATEFUL_ORCHS = frozenset({"libvirt", "kubernetes"})
 _LOCAL_HOST_IDS = frozenset({"local", "localhost"})
 
 
@@ -236,6 +237,10 @@ def _driver(c: _Ctx, name: str, host_id: str):
             from ..orchestrators.libvirt import LibvirtDriver
 
             return LibvirtDriver(runner, tool_root=c.args.get("_tool_root"))
+        if name == "kubernetes":
+            from ..orchestrators.kubernetes import KubernetesDriver
+
+            return KubernetesDriver(runner=runner)
     return get_driver(name)
 
 
