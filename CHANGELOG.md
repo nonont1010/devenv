@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - deploy/manage dispatch now reaches the docker orchestrator (local daemon only); new deploy flags --port, --env, --restart.
 - deploy/manage dispatch now reaches the libvirt orchestrator (local host only); new deploy flag --config-json and manage status/destroy flag --workdir.
 - deploy/manage dispatch now reaches the kubernetes orchestrator (local kubectl only); new kubernetes config key `context` selects the kubeconfig context and is recorded so status/destroy reach the same cluster.
+- deploy/manage dispatch now reaches the parallels (local macOS host only) and qemu_bsd (local host only) orchestrators, both over the `win-devvm` scripts (`DEVENV_WIN_DEVVM_ROOT`).
+- deploy/manage now refuse a local-only orchestrator whose driver does not list the local OS in `platforms` with `unsupported_platform` (exit 6) before anything runs, dry-run included: e.g. `parallels` off macOS, `libvirt` off Linux.
 - Authenticated LAN MCP/HTTP control plane (ADR 0003 option B): `devenv-lan` on `:8791` exposes full MCP tools via `POST /api/command` with the same Bearer / bind rules as `devenv-lab-catalog`
 - Catalog entry `devenv.mcp.lan` marked `available` with `transport: lan_mcp`
 - Streamable MCP on `devenv-lan`: `GET|POST /mcp` (JSON-RPC; SSE when preferred)

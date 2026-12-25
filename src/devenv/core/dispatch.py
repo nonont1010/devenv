@@ -10,6 +10,7 @@ and ``devenv.guests.types``; unifying them under ``devenv.core`` is deferred.
 from __future__ import annotations
 
 import shutil
+import sys
 import tempfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -28,11 +29,14 @@ __all__ = ["Command", "dispatch", "COMMANDS"]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SECRET_FLAGS = ("token", "password", "signing_identity")
 _DEFAULT_ORCH = "local_fs"
-_DISPATCH_ORCHS = frozenset({"local_fs", "docker", "libvirt", "kubernetes"})
+_DISPATCH_ORCHS = frozenset({"local_fs", "docker", "libvirt", "kubernetes", "parallels", "qemu_bsd"})
 # host_id names the machine running the tool; the kubernetes cluster is config.context
-_LOCAL_ONLY_ORCHS = frozenset({"docker", "libvirt", "kubernetes"})
-_STATEFUL_ORCHS = frozenset({"libvirt", "kubernetes"})
+_LOCAL_ONLY_ORCHS = frozenset({"docker", "libvirt", "kubernetes", "parallels", "qemu_bsd"})
+_STATEFUL_ORCHS = frozenset({"libvirt", "kubernetes", "parallels", "qemu_bsd"})
+# VmFacadeDriver subclasses share one constructor: (runner, tool_root=...)
+_VM_FACADE_ORCHS = frozenset({"libvirt", "parallels", "qemu_bsd"})
 _LOCAL_HOST_IDS = frozenset({"local", "localhost"})
+_PLATFORM_FAMILIES = ("linux", "darwin", "freebsd", "openbsd")
 
 
 @dataclass(frozen=True)
@@ -211,6 +215,18 @@ def _guests_list(c: _Ctx) -> dict:
     return ok_envelope("guests list", {"guests": items}, started_at=started, warnings=warnings)
 
 
+def _local_platform(c: _Ctx) -> str:
+    """OS family of the machine running the tool, in driver ``platforms`` vocabulary."""
+    raw = c.args.get("_platform")
+    plat = raw if isinstance(raw, str) and raw else sys.platform
+    if plat.startswith(("win", "cygwin")):
+        return "windows"
+    for family in _PLATFORM_FAMILIES:
+        if plat.startswith(family):
+            return family
+    return plat
+
+
 def _driver(c: _Ctx, name: str, host_id: str):
     from ..orchestrators.registry import ORCHESTRATOR_MODULES, get_driver
 
@@ -222,26 +238,34 @@ def _driver(c: _Ctx, name: str, host_id: str):
                 f"available: {', '.join(sorted(_DISPATCH_ORCHS))}",
             )
         raise DevenvError("unknown_orchestrator", f"unknown orchestrator: {name!r}")
-    if name in _LOCAL_ONLY_ORCHS and host_id not in _LOCAL_HOST_IDS:
-        raise _bad(
-            f"orchestrator {name!r} drives the local host only; host_id must be 'local', got {host_id!r}",
-            "host_id",
-        )
+    driver = get_driver(name)
+    if name in _LOCAL_ONLY_ORCHS:
+        if host_id not in _LOCAL_HOST_IDS:
+            raise _bad(
+                f"orchestrator {name!r} drives the local host only; host_id must be 'local', got {host_id!r}",
+                "host_id",
+            )
+        # the driver declares where it can run; core only enforces it (no per-driver platform ifs)
+        plat = _local_platform(c)
+        supported = frozenset(getattr(driver, "platforms", ()))
+        if plat not in supported:
+            raise DevenvError(
+                "unsupported_platform",
+                f"orchestrator {name!r} runs on {', '.join(sorted(supported))} only; this machine is {plat}",
+            )
     runner = c.args.get("_runner")
     if callable(getattr(runner, "run", None)):
         if name == "docker":
             from ..orchestrators.docker import DockerDriver
 
             return DockerDriver(runner=runner)
-        if name == "libvirt":
-            from ..orchestrators.libvirt import LibvirtDriver
-
-            return LibvirtDriver(runner, tool_root=c.args.get("_tool_root"))
+        if name in _VM_FACADE_ORCHS:
+            return type(driver)(runner, tool_root=c.args.get("_tool_root"))
         if name == "kubernetes":
             from ..orchestrators.kubernetes import KubernetesDriver
 
             return KubernetesDriver(runner=runner)
-    return get_driver(name)
+    return driver
 
 
 def _workdir(c: _Ctx, orch: str) -> Path:

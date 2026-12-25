@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -142,16 +143,16 @@ PARITY_CASES: tuple[ParityCase, ...] = (
          "--dry-run"],
     ),
     ParityCase(
-        "deploy.parallels_not_dispatchable",
+        "deploy.tart_not_dispatchable",
         "deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "parallels",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "tart",
          "dry_run": True},
         "devenv_deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "parallels",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "tart",
          "dry_run": True},
         ["deploy", "--target", "linux.amd64.docker", "--artifact", _OCI_ART["uri"],
          "--kind", "oci_image", "--name", _OCI_ART["name"], "--version", _OCI_ART["version"],
-         "--digest", _OCI_ART["digest"], "--orchestrator", "parallels", "--dry-run"],
+         "--digest", _OCI_ART["digest"], "--orchestrator", "tart", "--dry-run"],
     ),
 )
 
@@ -175,25 +176,60 @@ def test_docker_dry_run_same_shape_across_surfaces() -> None:
         assert "-p 127.0.0.1:18080:8080" in env["data"]["warnings"][0]
 
 
-def test_libvirt_dry_run_same_shape_across_surfaces() -> None:
-    art = {"kind": "vm_image", "name": "ubuntu-base", "version": "1.0.0", "digest": "sha256:" + "0" * 64,
-           "uri": "https://images.invalid/ubuntu-base-1.0.0.qcow2"}
-    cfg = {"vm_name": "dev1", "guest": "ubuntu", "ram_mb": 4096}
-    core_args = {"target_id": "linux.dev", "artifact": art, "orchestrator": "libvirt", "config": cfg,
-                 "dry_run": True}
+def _vm_art(name: str) -> dict[str, str]:
+    return {"kind": "vm_image", "name": name, "version": "1.0.0", "digest": "sha256:" + "0" * 64,
+            "uri": f"https://images.invalid/{name}-1.0.0.qcow2"}
+
+
+def _assert_vm_dry_run_parity(orch: str, target: str, art: dict[str, str], cfg: dict[str, Any],
+                              platforms: tuple[str, ...]) -> None:
+    """VM facades only run where the driver says so: every surface must agree either way."""
+    core_args = {"target_id": target, "artifact": art, "orchestrator": orch, "config": cfg, "dry_run": True}
     core = run_core("deploy", core_args)
     mcp = run_mcp("devenv_deploy", core_args)
-    _rc, cli = run_cli(["deploy", "--target", "linux.dev", "--artifact", art["uri"], "--kind", "vm_image",
+    _rc, cli = run_cli(["deploy", "--target", target, "--artifact", art["uri"], "--kind", "vm_image",
                         "--name", art["name"], "--version", art["version"], "--digest", art["digest"],
-                        "--orchestrator", "libvirt", "--config-json", json.dumps(cfg), "--dry-run"])
-    state_dir = str(ROOT / "target" / "devenv" / "libvirt" / "linux.dev")
+                        "--orchestrator", orch, "--config-json", json.dumps(cfg), "--dry-run"])
+    state_dir = str(ROOT / "target" / "devenv" / orch / target)
+    supported = sys.platform.startswith(platforms)
     for env in (core, mcp, cli):
         validate_envelope(env)
-        assert env["ok"] and env["data"]["dry_run"] is True
-        h = env["data"]["handle"]
-        assert (h["orchestrator"], h["host_id"], h["id"]) == ("libvirt", "local", state_dir)
-        assert env["data"]["endpoints"] == {"vm_name": "dev1", "state_dir": state_dir}
+        if supported:
+            assert env["ok"] and env["data"]["dry_run"] is True
+            h = env["data"]["handle"]
+            assert (h["orchestrator"], h["host_id"], h["id"]) == (orch, "local", state_dir)
+            assert env["data"]["endpoints"] == {"vm_name": cfg["vm_name"], "state_dir": state_dir}
+        else:
+            assert not env["ok"] and env["exit_code"] == 6
+            assert env["error"]["code"] == "unsupported_platform"
     assert not Path(state_dir).exists()
+
+
+def test_libvirt_dry_run_same_shape_across_surfaces() -> None:
+    _assert_vm_dry_run_parity("libvirt", "linux.dev", _vm_art("ubuntu-base"),
+                              {"vm_name": "dev1", "guest": "ubuntu", "ram_mb": 4096}, ("linux",))
+
+
+def test_parallels_dry_run_same_shape_across_surfaces() -> None:
+    _assert_vm_dry_run_parity("parallels", "windows.dev", _vm_art("windows11-base"),
+                              {"vm_name": "win1", "guest": "windows11", "ram_mb": 8192}, ("darwin",))
+
+
+def test_qemu_bsd_dry_run_same_shape_across_surfaces() -> None:
+    _assert_vm_dry_run_parity("qemu_bsd", "freebsd.dev", _vm_art("freebsd-base"),
+                              {"vm_name": "bsd1", "guest": "freebsd", "ram_mb": 2048}, ("linux", "darwin"))
+
+
+def test_platform_hook_is_not_reachable_from_mcp() -> None:
+    # ``_platform`` is a core test seam; MCP drops underscore keys, so a caller cannot use it
+    # to talk a darwin-only driver into running elsewhere (or to break a supported one).
+    args = {"target_id": "windows.dev", "artifact": _vm_art("windows11-base"), "orchestrator": "parallels",
+            "config": {"vm_name": "win1"}, "dry_run": True}
+    plain = run_mcp("devenv_deploy", args)
+    for forged in ("darwin", "linux"):
+        env = run_mcp("devenv_deploy", {**args, "_platform": forged})
+        assert (env["ok"], env["exit_code"]) == (plain["ok"], plain["exit_code"])
+        assert env.get("error", {}).get("code") == plain.get("error", {}).get("code")
 
 
 def test_kubernetes_dry_run_same_shape_across_surfaces() -> None:

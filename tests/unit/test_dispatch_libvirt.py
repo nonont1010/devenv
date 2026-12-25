@@ -30,7 +30,7 @@ def fake(handler=None) -> FakeRunner:
 
 def deploy_args(runner, **extra):
     return {"target_id": "linux.dev", "artifact": ART, "orchestrator": "libvirt", "config": CFG,
-            "_runner": runner, "_tool_root": "/fake/devvm", **extra}
+            "_runner": runner, "_tool_root": "/fake/devvm", "_platform": "linux", **extra}
 
 
 def provisions(r: FakeRunner) -> int:
@@ -49,7 +49,7 @@ def test_libvirt_deploy_status_destroy_roundtrip(tmp_path) -> None:
     marker = json.loads((state / "state.json").read_text())
     assert marker["vm_name"] == "dev1" and marker["ram_mb"] == 4096 and marker["artifact_digest"] == ART["digest"]
 
-    hook = {"_runner": r, "_tool_root": "/fake/devvm"}
+    hook = {"_runner": r, "_tool_root": "/fake/devvm", "_platform": "linux"}
     st = run("manage.status", {"handle": handle, **hook}, workdir=tmp_path)
     assert st["ok"] and st["data"]["phase"] == "running" and st["data"]["healthy"] is True
 
@@ -110,6 +110,15 @@ def test_libvirt_rejects_non_local_host(tmp_path, host_id) -> None:
     assert r.calls == []
 
 
+@pytest.mark.parametrize("plat", ["darwin", "win32"])
+def test_libvirt_unsupported_platform_is_refused(tmp_path, plat) -> None:
+    r = fake()
+    for extra in ({}, {"dry_run": True}):
+        env = run("deploy", deploy_args(r, _platform=plat, **extra), workdir=tmp_path)
+        assert env["error"]["code"] == "unsupported_platform" and env["exit_code"] == 6
+    assert r.calls == [] and not (tmp_path / "libvirt").exists()
+
+
 @pytest.mark.parametrize("bad", [
     {"config": {"guest": "ubuntu"}},
     {"config": {**CFG, "vm_name": "Bad_Name"}},
@@ -132,7 +141,7 @@ def test_libvirt_handle_outside_state_dir_is_refused(tmp_path) -> None:
     handle = {"orchestrator": "libvirt", "target_id": "linux.dev", "host_id": "local",
               "id": str(victim), "created_at": "2026-01-01T00:00:00Z"}
     r = fake()
-    hook = {"_runner": r, "_tool_root": "/fake/devvm"}
+    hook = {"_runner": r, "_tool_root": "/fake/devvm", "_platform": "linux"}
     wd = tmp_path / "wd"
     for cmd in ("manage.status", "manage.destroy"):
         env = run(cmd, {"handle": handle, **hook, "force": True}, workdir=wd)

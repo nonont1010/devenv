@@ -89,7 +89,7 @@ No `jq`? Use `python3 -c 'import sys,json; ...'` on the same JSON.
 
 ## Deploy a file, check it, destroy it
 
-Four orchestrators are reachable through `deploy` today: `local_fs` (copies the artifact into a jailed workdir), `docker` (local daemon only), `libvirt` (local host only), and `kubernetes` (local `kubectl`; cluster via `config.context`). See the examples below the table.
+Six orchestrators are reachable through `deploy` today: `local_fs` (copies the artifact into a jailed workdir), `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`; cluster via `config.context`), `parallels` (local macOS host only), and `qemu_bsd` (local host only). See the examples below the table.
 
 ```bash
 echo hello > /tmp/devenv-demo.txt
@@ -115,7 +115,8 @@ Common errors:
 
 | Input | Result |
 |---|---|
-| `--orchestrator parallels` | `error [dependency_fault]: orchestrator 'parallels' is not yet supported via dispatch; available: docker, kubernetes, libvirt, local_fs`, exit `8` |
+| `--orchestrator tart` | `error [dependency_fault]: orchestrator 'tart' is not yet supported via dispatch; available: docker, kubernetes, libvirt, local_fs, parallels, qemu_bsd`, exit `8` |
+| `--orchestrator parallels` on Linux | `error [unsupported_platform]: orchestrator 'parallels' runs on darwin only; this machine is linux`, exit `6` (also for `--dry-run`) |
 | non-file artifact (`oci://...`) without `--digest` | usage error, exit `2` |
 | `--target nope` | `unknown_target` is only raised by `targets show`; `deploy` records whatever id you pass for `local_fs` |
 
@@ -130,6 +131,14 @@ Deploy a VM with `libvirt` (local host only: `--host` must be `local` or `localh
 ```bash
 export DEVENV_LIN_DEVVM_ROOT=/path/to/lin-devvm
 $D deploy --target linux.dev --orchestrator libvirt --kind vm_image --artifact https://images.example/ubuntu-base.qcow2 --name ubuntu-base --version 1.0.0 --digest sha256:<64 hex> --config-json '{"vm_name": "dev1", "guest": "ubuntu", "ram_mb": 8192}' --dry-run
+```
+
+Deploy a FreeBSD VM with `qemu_bsd` (Linux or macOS) or a Windows VM with `parallels` (macOS only). Both are local host only and use the same `--config-json` keys as `libvirt`; the default guest is `freebsd` for `qemu_bsd` and `windows11` for `parallels`. Both read the script root from `DEVENV_WIN_DEVVM_ROOT` (`missing_tool` if unset). On an OS the driver does not support, the command returns `unsupported_platform` (exit `6`), dry-run included:
+
+```bash
+export DEVENV_WIN_DEVVM_ROOT=/path/to/win-devvm
+$D deploy --target freebsd.dev --orchestrator qemu_bsd --kind vm_image --artifact https://images.example/freebsd-base.qcow2 --name freebsd-base --version 1.0.0 --digest sha256:<64 hex> --config-json '{"vm_name": "bsd1", "ram_mb": 2048}' --dry-run
+$D deploy --target windows.dev --orchestrator parallels --kind vm_image --artifact https://images.example/windows11-base.qcow2 --name windows11-base --version 1.0.0 --digest sha256:<64 hex> --config-json '{"vm_name": "win1"}' --dry-run   # macOS only
 ```
 
 ## Provision a toolchain on a Linux host

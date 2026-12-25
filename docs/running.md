@@ -103,8 +103,8 @@ devenv [--json] [--root DIR] [--local FILE] COMMAND ...
 | `devenv targets show TARGET_ID` | positional id | e.g. `linux.amd64.docker` |
 | `devenv orchestrators list` / `guests list` | — | Use `--json` to see `maturity`, platforms |
 | `devenv doctor` | — | Prints `doctor: ok` or `doctor: degraded`; **exit 0 either way** — read `data.ok` |
-| `devenv deploy` | `--target ID` `--artifact URI_OR_PATH` (both required); `--kind` (default `file`), `--name`, `--version` (default `0`), `--digest`, `--orchestrator` (default `local_fs`), `--host`, `--dest`, `--dry-run`, `--workdir DIR`, `--port CONTAINER:HOST` (repeatable), `--env KEY=VALUE` (repeatable), `--restart POLICY` (`no`, `on-failure`, `unless-stopped`, `always`), `--config-json JSON` | `local_fs`, `docker` (local daemon, `--host local`), `libvirt` (local host, `--host local`), and `kubernetes` (local `kubectl`, `--host local`) work today. File artifacts get a computed `sha256` digest; other kinds require `--digest`. `--port`, `--env`, `--restart` apply to `docker`; `--config-json` applies to `libvirt` (object with `vm_name`, plus optional VM keys) and `kubernetes` (`namespace`, `name`, `replicas`, `image`, `manifest`, `context`) |
-| `devenv manage status` | handle: `--handle-json JSON` **or** `--orchestrator --target-id --host-id --id --created-at`; `--workdir DIR` (same value as deploy, for `libvirt`/`kubernetes`) | Handle comes from `deploy --json` |
+| `devenv deploy` | `--target ID` `--artifact URI_OR_PATH` (both required); `--kind` (default `file`), `--name`, `--version` (default `0`), `--digest`, `--orchestrator` (default `local_fs`), `--host`, `--dest`, `--dry-run`, `--workdir DIR`, `--port CONTAINER:HOST` (repeatable), `--env KEY=VALUE` (repeatable), `--restart POLICY` (`no`, `on-failure`, `unless-stopped`, `always`), `--config-json JSON` | `local_fs`, `docker` (local daemon, `--host local`), `libvirt` (local host, `--host local`), `kubernetes` (local `kubectl`, `--host local`), `parallels` (local macOS host, `--host local`), and `qemu_bsd` (local host, `--host local`) work today. File artifacts get a computed `sha256` digest; other kinds require `--digest`. `--port`, `--env`, `--restart` apply to `docker`; `--config-json` applies to `libvirt`, `parallels`, and `qemu_bsd` (object with `vm_name`, plus optional VM keys) and `kubernetes` (`namespace`, `name`, `replicas`, `image`, `manifest`, `context`) |
+| `devenv manage status` | handle: `--handle-json JSON` **or** `--orchestrator --target-id --host-id --id --created-at`; `--workdir DIR` (same value as deploy, for `libvirt`/`kubernetes`/`parallels`/`qemu_bsd`) | Handle comes from `deploy --json` |
 | `devenv manage destroy` | same handle options, plus `--force` and `--workdir DIR` | Idempotent |
 | `devenv provision host` | `--host ID` (required), `--stack a,b,c`, `--dry-run`, `--force` | Linux hosts only |
 
@@ -215,7 +215,7 @@ The process exit code equals `envelope.exit_code`. Typer usage errors (missing/i
 | 3 | `unknown_host` | Host id not in inventory |
 | 4 | `unknown_target` | Target id not in config |
 | 5 | `unknown_orchestrator` | Driver name not registered |
-| 6 | `unsupported_platform` | e.g. `provision host` on a non-Linux host |
+| 6 | `unsupported_platform` | e.g. `provision host` on a non-Linux host; `deploy`/`manage` with an orchestrator the local OS cannot run (`parallels` off macOS) |
 | 7 | `missing_tool` | Required executable absent |
 | 8 | `dependency_fault` | Substrate/SSH failure; orchestrator not yet dispatchable |
 | 9 | `timeout` | Substrate call timed out |
