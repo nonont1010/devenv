@@ -17,8 +17,8 @@ import os
 import re
 import shutil
 import tempfile
-from pathlib import Path
 from collections.abc import Mapping
+from pathlib import Path
 
 from devenv.core.errors import DevenvError
 
