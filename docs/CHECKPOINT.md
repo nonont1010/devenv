@@ -1,10 +1,12 @@
 ---
-status: IN PROGRESS — proxmox dispatch done and verified, not committed
-next: commit proxmox slice, then cvm through dispatch
+status: READY — proxmox dispatch pushed (`d8899fc`); graphify-out/ untracked
+next: cvm through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
 # Checkpoint — devenv — 2026-12-25
+
+**Current (2026-12-26):** proxmox slice is pushed, inside `d8899fc` (mislabelled "tart"); local `PASS 60/60`. That commit also added `graphify-out/`; it is now untracked and ignored, but remains in history. Older "uncommitted" notes below are superseded.
 
 **Status:** proxmox slice in the working tree; local `verify.sh` `PASS 60/60` (2026-12-25)  
 **Branch:** `main`; last pushed slice is tart (`5eb9082`)  

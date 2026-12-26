@@ -48,3 +48,6 @@ node_modules/
 
 # Personal hardware planning notes (not public)
 spec/plan-my-software-development-infr.md
+
+# Generated knowledge graph
+graphify-out/
