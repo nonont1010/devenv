@@ -77,7 +77,8 @@ def test_lifecycle_for_every_example(mod, driver, tmp_path):
 
         st = driver.status(h)
         assert isinstance(st, DeploymentStatus)
-        assert st.phase in PHASES and st.phase == "running" and st.healthy
+        assert st.phase in PHASES
+        assert (st.phase, st.healthy) == getattr(mod, "DEPLOYED_STATUS", ("running", True))
         assert isinstance(driver.logs(h, tail=5), str)
         res = driver.exec(h, ["echo", "hi"], timeout_s=5)
         assert isinstance(res, ExecResult) and isinstance(res.exit_code, int)

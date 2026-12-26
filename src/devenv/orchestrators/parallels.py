@@ -2,8 +2,8 @@
 
 State lives under ``<workdir>/parallels/<target_id>/`` (``state.json`` + ``events.log``).
 Scripts are resolved from ``DEVENV_WIN_DEVVM_ROOT`` (or the ``tool_root`` ctor arg) and run
-through an injectable ``Runner``. Health is derived from the state marker; ``vm.sh status``
-output is best-effort only. See :class:`devenv.orchestrators.libvirt.VmFacadeDriver`."""
+through an injectable ``Runner``. Status is the hypervisor state from ``vm.sh status``
+(``unknown`` when it cannot be read). See :class:`devenv.orchestrators.libvirt.VmFacadeDriver`."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from .libvirt import ENV_WIN_ROOT, VmFacadeDriver
+from .libvirt import ENV_WIN_ROOT, VmFacadeDriver, fake_vm_sh
 from .runner import FakeRunner
 from .types import ArtifactRef, DeployRequest
 
@@ -32,7 +32,7 @@ DRIVER = ParallelsDriver()
 
 def make_test_driver() -> ParallelsDriver:
     # check_platform=False: the shared contract test probes with os_family="linux" on every driver.
-    return ParallelsDriver(FakeRunner(tools={"prlctl", "bash"}), tool_root="/fake/win-devvm", check_platform=False)
+    return ParallelsDriver(FakeRunner(fake_vm_sh, tools={"prlctl", "bash"}), tool_root="/fake/win-devvm", check_platform=False)
 
 
 # ---------------------------------------------------------------- EXAMPLES

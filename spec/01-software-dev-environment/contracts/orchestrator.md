@@ -74,6 +74,10 @@ class ExecResult:
     stderr: str
 ```
 
+### Status accuracy
+
+`status` reports `running` only when the backend confirms it at call time; a local state record alone is not enough. When the backend cannot be asked, the phase is `unknown` and `healthy` is false. A driver whose successful deploy does not leave something running declares `DEPLOYED_STATUS` (`cvm`: a completed task is `stopped` and healthy; `iacforge`: `unknown`, no live check).
+
 ## Initial drivers (v1)
 
 | name | Wraps | Targets |

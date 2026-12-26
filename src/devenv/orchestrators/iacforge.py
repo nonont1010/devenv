@@ -218,7 +218,8 @@ class IacforgeDriver:
         root = self._handle_root(handle)
         if root is None:
             return DeploymentStatus("stopped", False, "not deployed", {})
-        return DeploymentStatus("running", True, "stack state present", self._load(root))
+        return DeploymentStatus("unknown", False, "stack applied; live resources are not checked",
+                                self._load(root))
 
     def logs(self, handle: DeploymentHandle, *, since: str | None = None, tail: int = 200) -> str:
         if isinstance(tail, bool) or not isinstance(tail, int) or tail < 0:
@@ -276,6 +277,7 @@ class IacforgeDriver:
 
 
 DRIVER = IacforgeDriver()
+DEPLOYED_STATUS = ("unknown", False)  # iacforge has no live status command
 
 
 def make_test_driver() -> IacforgeDriver:

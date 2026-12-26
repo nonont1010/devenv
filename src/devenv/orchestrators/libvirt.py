@@ -32,7 +32,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from .runner import FakeRunner, Runner, SubprocessRunner
+from .runner import FakeRunner, Runner, RunResult, SubprocessRunner
 from .types import (
     ArtifactRef,
     ConfigError,
@@ -61,6 +61,15 @@ _PROVISION_TIMEOUT_S = 3600
 _CMD_TIMEOUT_S = 300
 ENV_LIN_ROOT = "DEVENV_LIN_DEVVM_ROOT"
 ENV_WIN_ROOT = "DEVENV_WIN_DEVVM_ROOT"
+
+
+# virsh ``domstate`` and prlctl ``State:`` words
+_VM_STATES = {
+    "running": ("running", True), "idle": ("running", True),
+    "shut off": ("stopped", False), "stopped": ("stopped", False), "in shutdown": ("stopped", False),
+    "paused": ("degraded", False), "suspended": ("stopped", False), "pmsuspended": ("stopped", False),
+    "crashed": ("failed", False),
+}
 
 
 def _pos_int(cfg: Mapping[str, Any], key: str, default: int, driver: str) -> int:
@@ -236,13 +245,23 @@ class VmFacadeDriver:
         if not st.get("vm_name"):
             return DeploymentStatus("failed", False, "state marker unreadable", st)
         raw: dict[str, Any] = dict(st)
-        try:  # best-effort only; never decides health
+        try:
             cfg = self._state_cfg(st)
             r = self._runner.run([self._script(cfg, "vm.sh"), "status"], timeout_s=60, env=self._env(cfg, root))
-            raw["backend"] = {"exit_code": r.exit_code, "stdout": r.stdout.strip()}
         except Exception as e:  # noqa: BLE001
             raw["backend"] = {"error": str(e)}
-        return DeploymentStatus("running", True, "state marker present", raw)
+            return DeploymentStatus("unknown", False, f"cannot check VM: {e}", raw)
+        raw["backend"] = {"exit_code": r.exit_code, "stdout": r.stdout.strip()}
+        # ``vm.sh status`` prints the hypervisor state on its first line
+        state = next((ln.strip().lower() for ln in r.stdout.splitlines() if ln.strip()), "")
+        if state.startswith(("guest:", "ssh")):
+            state = ""
+        if state in _VM_STATES:
+            phase, healthy = _VM_STATES[state]
+            return DeploymentStatus(phase, healthy, f"vm {state}", raw)
+        if "failed to get domain" in (r.stderr + r.stdout).lower():
+            return DeploymentStatus("failed", False, "VM not found", raw)
+        return DeploymentStatus("unknown", False, "hypervisor did not report a VM state", raw)
 
     def logs(self, handle: DeploymentHandle, *, since: str | None = None, tail: int = 200) -> str:
         root = self._handle_root(handle)
@@ -299,8 +318,12 @@ class LibvirtDriver(VmFacadeDriver):
 DRIVER = LibvirtDriver()
 
 
+def fake_vm_sh(argv: list[str]) -> RunResult:
+    return RunResult(0, "running\n" if argv[-1] == "status" else "ok", "")
+
+
 def make_test_driver() -> LibvirtDriver:
-    return LibvirtDriver(FakeRunner(tools={"virsh", "bash"}), tool_root="/fake/devvm")
+    return LibvirtDriver(FakeRunner(fake_vm_sh, tools={"virsh", "bash"}), tool_root="/fake/devvm")
 
 
 # ---------------------------------------------------------------- EXAMPLES

@@ -24,8 +24,12 @@ def run(name, args=None, **kw):
     return env
 
 
+def vm_running(argv):
+    return RunResult(0, "running\n" if argv[-1] == "status" else "ok", "")
+
+
 def fake(handler=None) -> FakeRunner:
-    return FakeRunner(handler, tools={"virsh", "bash"})
+    return FakeRunner(handler or vm_running, tools={"virsh", "bash"})
 
 
 def deploy_args(runner, **extra):

@@ -189,7 +189,21 @@ class TartDriver:
         root = self._handle_root(handle)
         if root is None:
             return DeploymentStatus("stopped", False, "not deployed", {})
-        return DeploymentStatus("running", True, "vm state present", self._load(root))
+        st = self._load(root)
+        try:
+            r = self._tart(["list", "--format", "json"], 60)
+            if r.exit_code != 0:
+                return DeploymentStatus("unknown", False, f"tart list failed: {r.stderr.strip()}", st)
+            vm = next((v for v in json.loads(r.stdout)
+                       if v.get("Name") == st.get("vm_name") and v.get("Source") == "local"), None)
+        except (OrchestratorError, ValueError, TypeError, AttributeError) as e:
+            return DeploymentStatus("unknown", False, f"cannot check VM: {e}", st)
+        if vm is None:
+            return DeploymentStatus("failed", False, "VM not found", st)
+        state = vm.get("State") or ("running" if vm.get("Running") else "stopped")
+        if state == "running":
+            return DeploymentStatus("running", True, "vm running", st)
+        return DeploymentStatus("stopped", False, f"vm {state}", st)
 
     def logs(self, handle: DeploymentHandle, *, since: str | None = None, tail: int = 200) -> str:
         if isinstance(tail, bool) or not isinstance(tail, int) or tail < 0:
@@ -233,8 +247,15 @@ class TartDriver:
 DRIVER = TartDriver()
 
 
+def _fake_tart(argv: list[str]) -> RunResult:
+    if argv[1:2] == ["list"]:
+        vm = {"Name": "devenv-example", "Source": "local", "State": "running"}
+        return RunResult(0, json.dumps([vm]), "")
+    return RunResult(0, "ok", "")
+
+
 def make_test_driver() -> TartDriver:
-    return TartDriver(runner=FakeRunner(tools={"tart"}))
+    return TartDriver(runner=FakeRunner(_fake_tart, tools={"tart"}))
 
 
 def _build_examples() -> list[DeployRequest]:

@@ -52,6 +52,10 @@ SPECS = [PARALLELS, QEMU_BSD]
 both = pytest.mark.parametrize("s", SPECS, ids=[s.orch for s in SPECS])
 
 
+def vm_running(argv):
+    return RunResult(0, "running\n" if argv[-1] == "status" else "ok", "")
+
+
 class EnvRunner(FakeRunner):
     """FakeRunner that also records the environment each call received."""
 
@@ -71,7 +75,7 @@ def run(name, args=None, **kw):
 
 
 def fake(s: Spec, handler=None) -> EnvRunner:
-    return EnvRunner(handler, tools=s.tools)
+    return EnvRunner(handler or vm_running, tools=s.tools)
 
 
 def art(s: Spec) -> dict:

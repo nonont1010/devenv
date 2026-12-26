@@ -28,9 +28,14 @@ def deploy(workdir, runner, config=CFG, **extra):
     return run("deploy", args, workdir, runner)
 
 
+LISTING = '[{"Name": "mac1", "Source": "local", "State": "running"}]'
+
+
 def fake(fail: str | None = None) -> FakeRunner:
     def handler(argv):
-        return RunResult(1, "", "boom") if argv[1] == fail else RunResult(0, "", "")
+        if argv[1] == fail:
+            return RunResult(1, "", "boom")
+        return RunResult(0, LISTING if argv[1] == "list" else "", "")
 
     return FakeRunner(handler, tools={"tart"})
 
@@ -50,7 +55,21 @@ def test_roundtrip(tmp_path) -> None:
     assert run("manage.status", {"handle": handle}, tmp_path, r)["data"]["phase"] == "running"
     for _ in range(2):
         assert run("manage.destroy", {"handle": handle}, tmp_path, r)["ok"]
-    assert verbs(r)[2:] == [("stop", "mac1"), ("delete", "mac1")]
+    assert verbs(r)[2:] == [("list", "json"), ("stop", "mac1"), ("delete", "mac1")]
+
+
+@pytest.mark.parametrize("listing,expected", [
+    (LISTING, ("running", True)),
+    ('[{"Name": "mac1", "Source": "local", "State": "stopped"}]', ("stopped", False)),
+    ('[{"Name": "mac1", "Source": "OCI", "State": "running"}]', ("failed", False)),
+    ("[]", ("failed", False)),
+    ("not json", ("unknown", False)),
+])
+def test_status_reflects_tart_list(tmp_path, listing, expected) -> None:
+    r = FakeRunner(lambda argv: RunResult(0, listing if argv[1] == "list" else "", ""), tools={"tart"})
+    handle = deploy(tmp_path, r)["data"]["handle"]
+    data = run("manage.status", {"handle": handle}, tmp_path, r)["data"]
+    assert (data["phase"], data["healthy"]) == expected
 
 
 def test_dry_run_never_touches_runner(tmp_path) -> None:

@@ -225,7 +225,30 @@ class KubernetesDriver:
         root = self._handle_root(handle)
         if root is None:
             return DeploymentStatus("stopped", False, "not deployed", {})
-        return DeploymentStatus("running", True, "deployment recorded (no live cluster check)", self._load(root))
+        st = self._load(root)
+        try:
+            ns, name, context = self._target(root)
+            r = self._kubectl(["get", "deployment", name, "-n", ns, "-o", "json"], 60, context)
+        except (DriverUnavailableError, MissingToolError) as e:
+            return DeploymentStatus("unknown", False, str(e), st)
+        if r.exit_code != 0:
+            err = r.stderr.strip()
+            # a manifest need not create a deployment with this name
+            if "notfound" in err.replace(" ", "").lower() and not st.get("manifest"):
+                return DeploymentStatus("failed", False, "deployment not found in cluster", st)
+            return DeploymentStatus("unknown", False, f"cluster check failed: {err}", st)
+        try:
+            doc = json.loads(r.stdout)
+            want = doc["spec"].get("replicas", 1)
+            ready = doc.get("status", {}).get("readyReplicas", 0)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return DeploymentStatus("unknown", False, "unreadable kubectl output", st)
+        msg = f"{ready}/{want} replicas ready"
+        if want == 0:
+            return DeploymentStatus("stopped", False, msg, st)
+        if ready >= want:
+            return DeploymentStatus("running", True, msg, st)
+        return DeploymentStatus("degraded" if ready else "pending", False, msg, st)
 
     def _target(self, root: Path) -> tuple[str, str, str | None]:
         st = self._load(root)
@@ -295,6 +318,8 @@ def _fake_kubectl(argv: list[str]) -> RunResult:
     if argv[0] != "kubectl":
         return RunResult(127, "", "not found")
     sub = [a for a in argv[1:] if not a.startswith("--context=")][:1]
+    if sub == ["get"]:
+        return RunResult(0, json.dumps({"spec": {"replicas": 1}, "status": {"readyReplicas": 1}}), "")
     if sub and sub[0] in {"apply", "create", "get", "logs", "exec", "delete"}:
         return RunResult(0, "ok", "")
     return RunResult(1, "", f"unsupported fake command {sub}")

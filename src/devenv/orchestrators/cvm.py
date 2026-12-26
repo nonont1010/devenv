@@ -208,7 +208,8 @@ class CvmDriver:
         root = self._handle_root(handle)
         if root is None:
             return DeploymentStatus("stopped", False, "not deployed", {})
-        return DeploymentStatus("running", True, "sandbox state present", self._load(root))
+        # ``cvm -- TASK`` runs to completion inside deploy, so there is nothing left running
+        return DeploymentStatus("stopped", True, "task completed", self._load(root))
 
     def logs(self, handle: DeploymentHandle, *, since: str | None = None, tail: int = 200) -> str:
         if isinstance(tail, bool) or not isinstance(tail, int) or tail < 0:
@@ -243,6 +244,7 @@ class CvmDriver:
 
 
 DRIVER = CvmDriver()
+DEPLOYED_STATUS = ("stopped", True)  # a one-shot task
 
 
 def make_test_driver() -> CvmDriver:

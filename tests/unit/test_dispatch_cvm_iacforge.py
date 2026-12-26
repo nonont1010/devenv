@@ -59,7 +59,8 @@ def test_cvm_task_is_never_a_subcommand_or_option(tmp_path, task) -> None:
 def test_cvm_roundtrip(tmp_path) -> None:
     r = fake("cvm")
     handle = deploy(tmp_path, r, "cvm", {"task": "t"})["data"]["handle"]
-    assert run("manage.status", {"handle": handle}, tmp_path, r)["data"]["phase"] == "running"
+    data = run("manage.status", {"handle": handle}, tmp_path, r)["data"]
+    assert (data["phase"], data["healthy"]) == ("stopped", True)
     assert run("manage.destroy", {"handle": handle}, tmp_path, r)["ok"]
     assert len(r.calls) == 1
 

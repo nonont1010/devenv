@@ -24,8 +24,12 @@ def run(name, args=None, **kw):
     return env
 
 
+READY = '{"spec": {"replicas": 1}, "status": {"readyReplicas": 1}}'
+
+
 def fake(handler=None) -> FakeRunner:
-    return FakeRunner(handler or (lambda argv: RunResult(0, "ok", "")), tools={"kubectl"})
+    default = lambda argv: RunResult(0, READY if "get" in argv else "ok", "")
+    return FakeRunner(handler or default, tools={"kubectl"})
 
 
 def deploy_args(runner, **extra):
@@ -60,7 +64,7 @@ def test_kubernetes_deploy_status_destroy_roundtrip(tmp_path) -> None:
     assert not state.exists()
     assert r.calls[-1] == ["kubectl", "--context=kind-lab", "delete", "deployment", "web", "-n", "dev",
                            "--ignore-not-found"]
-    assert verbs(r) == ["create", "delete"]
+    assert verbs(r) == ["create", "get", "delete"]
     st = run("manage.status", {"handle": handle, **hook}, workdir=tmp_path)
     assert st["data"]["phase"] == "stopped" and st["data"]["healthy"] is False
 
