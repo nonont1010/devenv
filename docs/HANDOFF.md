@@ -1,33 +1,25 @@
 ---
-status: READY — tart dispatch committed (`5eb9082`) and pushed
-next: proxmox through dispatch
+status: IN PROGRESS — proxmox dispatch done and verified, not committed
+next: commit proxmox slice, then cvm through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
 # Handoff — devenv — 2026-12-25
 
-**Branch:** `main`, pushed to `origin/main` (`5eb9082` + checkpoint docs commit)  
-**Evidence:** local `PASS 59/59` (smoke,unit,integration,contract,security,system)  
+**Branch:** `main`; last pushed slice is tart (`5eb9082`)  
+**Evidence:** local `PASS 60/60` with the uncommitted proxmox changes  
 **Resume:** read `docs/CHECKPOINT.md`, run `git status`.
 
-## Shipped earlier
+## Latest: proxmox via dispatch (uncommitted)
 
-- `61dd239` docker via dispatch (local daemon only; CLI `--port/--env/--restart`).
-- `8bd6c83` libvirt via dispatch (local host only; stable state dir; CLI `--config-json`, `manage --workdir`).
-- `0d4e8b6` kubernetes via dispatch (local `kubectl`; cluster via `config.context`, recorded in `state.json`).
-
-- `5243dce` parallels + qemu_bsd via dispatch; adds `unsupported_platform` (exit 6) from `driver.platforms`.
-
-## Latest: tart via dispatch (`5eb9082`)
-
-Local macOS host only, stateful under `<repo>/target/devenv/tart/`. Driver failure paths fixed (see checkpoint). Deploy does not start the VM.
+Local Linux host only, state under `<repo>/target/devenv/proxmox/`. Still a scaffold (no `pvesh`); `status` now reports `unknown`, not healthy.
 
 ## Next
 
-1. proxmox, cvm, iacforge; then keychain/vault, optional mDNS.
+1. Commit and push; then cvm, iacforge; then keychain/vault, optional mDNS.
 
 ## Exact next command
 
 ```bash
-git status && git diff --stat
+git status && git log --oneline -3
 ```

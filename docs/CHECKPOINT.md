@@ -1,42 +1,41 @@
 ---
-status: READY — tart dispatch committed (`5eb9082`) and pushed
-next: proxmox through dispatch
+status: IN PROGRESS — proxmox dispatch done and verified, not committed
+next: commit proxmox slice, then cvm through dispatch
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
 # Checkpoint — devenv — 2026-12-25
 
-**Status:** tart slice committed as `5eb9082`; local `verify.sh` `PASS 59/59` (2026-12-25)  
-**Branch:** `main`, pushed to `origin/main` (`5eb9082` + checkpoint docs commit)  
+**Status:** proxmox slice in the working tree; local `verify.sh` `PASS 60/60` (2026-12-25)  
+**Branch:** `main`; last pushed slice is tart (`5eb9082`)  
 **Background:** none
 
 ## 1. Goal (user words)
 
-"check with work on remote first, update, if relevant then : go tart" (fetch showed nothing new).
+"continue to the next step for proxmox scaffold".
 
 ## 2. Done
 
-- `dispatch.py`: `tart` in `_DISPATCH_ORCHS`, `_LOCAL_ONLY_ORCHS`, `_STATEFUL_ORCHS`; `_runner` hook builds `TartDriver`.
-- `tart.py` fixes: failed `tart set` deletes the clone; replacing stops then deletes the old VM and aborts if delete fails; state dir removed before the replacement clone, so a failed clone reports `stopped`.
-- `cli.py` help; new `tests/unit/test_dispatch_tart.py`; parity test; not-dispatchable examples now `proxmox`; docs + CHANGELOG.
+- `dispatch.py`: `proxmox` in `_DISPATCH_ORCHS`, `_LOCAL_ONLY_ORCHS`, `_STATEFUL_ORCHS`.
+- `proxmox.py`: `status` with a record reports `unknown` / not healthy (was `running` / healthy, with no VM).
+- CLI help, tests (`tests/unit/test_dispatch_proxmox.py`, parity; not-dispatchable examples now `cvm`), docs, CHANGELOG.
 
 ## 3. Failed / dead ends
 
-- Verify-host details are kept out of this public repo.
+- Live `pvesh` wiring is not built; this slice only routes the scaffold.
 - Repo-wide `ruff` has many pre-existing findings; compare changed files only.
-- tart, parallels, qemu_bsd are fake-runner tested only (no macOS host).
 
 ## 4. Uncommitted files
 
-None.
+All of the proxmox slice (`git status`).
 
 ## 5. Still planned
 
-1. proxmox (scaffold driver), then cvm, iacforge.
+1. cvm, iacforge through dispatch.
 2. Keychain / vault secret provider injection; optional mDNS.
    Known gap: `local_fs` via MCP defaults to a mkdtemp workdir.
 
-Open question from this slice: tart deploy never starts the VM, yet `status` reports `running` (documented, unchanged).
+Still open from the tart slice: tart deploy never starts the VM, yet `status` reports `running` (documented, unchanged).
 
 Open questions found during this slice (not changed):
 
@@ -55,5 +54,5 @@ Open questions found during this slice (not changed):
 ## 7. Next command
 
 ```bash
-git status && git diff --stat
+git status && git log --oneline -3
 ```
