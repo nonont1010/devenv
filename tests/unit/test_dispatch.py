@@ -132,3 +132,13 @@ def test_deploy_errors(tmp_path) -> None:
     assert run("deploy", {**base, "orchestrator": "zzz"}, workdir=tmp_path)["error"]["code"] == "unknown_orchestrator"
     assert run("deploy", {"target_id": "t"}, workdir=tmp_path)["error"]["code"] == "invalid_input"
     assert run("manage.status", {"handle": {}})["error"]["code"] == "invalid_input"
+
+
+def test_default_workdir_is_stable_for_local_fs(tmp_path) -> None:
+    src = tmp_path / "a.txt"
+    src.write_text("a")
+    art = {"kind": "file", "name": "a.txt", "version": "1", "digest": "sha256:" + sha256_path(src),
+           "uri": src.as_uri()}
+    args = {"target_id": "stable.fs", "artifact": art, "dry_run": True}
+    ids = {run("deploy", args)["data"]["handle"]["id"] for _ in range(2)}
+    assert ids == {str(ROOT / "target" / "devenv" / "local_fs" / "stable.fs")}

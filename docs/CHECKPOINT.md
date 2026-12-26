@@ -34,7 +34,6 @@ None.
 
 1. Keychain / vault secret provider injection (design choice: which backends, how referenced).
 2. Optional mDNS (`_devenv._tcp`).
-3. Known gap: `local_fs` via MCP defaults to a mkdtemp workdir.
 
 Open questions:
 

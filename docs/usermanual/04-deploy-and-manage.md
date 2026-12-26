@@ -69,10 +69,10 @@ $D --json deploy --target local.fs --artifact /tmp/devenv-demo.txt --workdir "$W
 | `--config-json JSON` | JSON object of driver settings for `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, `proxmox`, `cvm`, or `iacforge` (MCP: `config`); see [Deploy a VM with libvirt](#deploy-a-vm-with-libvirt), [Deploy to Kubernetes](#deploy-to-kubernetes), [Deploy a VM with parallels or qemu_bsd](#deploy-a-vm-with-parallels-or-qemu_bsd), [Deploy a VM with tart](#deploy-a-vm-with-tart), [Record a VM with the proxmox scaffold](#record-a-vm-with-the-proxmox-scaffold), and [Run a cvm task or an iacforge stack](#run-a-cvm-task-or-an-iacforge-stack) |
 | `--host ID` | Recorded in the handle (default `local`) |
 | `--dest REL_PATH` | Destination under the payload directory (path-confined) |
-| `--workdir DIR` | Where state lives; default is a fresh temp dir for `local_fs` and `docker`, and the stable `<repo>/target/devenv` for every other orchestrator |
+| `--workdir DIR` | Where state lives; default is the stable `<repo>/target/devenv` |
 | `--dry-run` | Plan only |
 
-Keep `--workdir` stable if you want to find the deployment later; the default temp dir is unique per call.
+If you pass `--workdir`, use the same value for later `manage` calls.
 
 ## Deploy a container with docker
 

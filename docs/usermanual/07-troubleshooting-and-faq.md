@@ -51,7 +51,7 @@
 
 **`hosts probe` says tools are present on a remote host that doesn't have them (or vice versa).** Probes use `PATH` on the machine running `devenv`; remote probing is not built. The envelope warns about this for non-local hosts.
 
-**`deploy` printed a handle but I can't find the files.** The default workdir is a new temp directory per call. Use `--workdir DIR`, and keep the JSON handle (`.data.handle`, `.data.endpoints.path`) for `manage`.
+**`deploy` printed a handle but I can't find the files.** The default state directory is `<repo>/target/devenv`; the handle id is the full path. If you passed `--workdir` to `deploy`, pass the same one to `manage`.
 
 **`manage status` after `destroy` returns success with `phase=stopped`.** Expected: destroy is idempotent and status reports a stopped/absent deployment rather than an error.
 

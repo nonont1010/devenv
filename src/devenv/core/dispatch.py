@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import shutil
 import sys
-import tempfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -277,18 +276,15 @@ def _driver(c: _Ctx, name: str, host_id: str):
     return driver
 
 
-def _workdir(c: _Ctx, orch: str) -> Path:
-    if c.workdir is not None:
-        return c.workdir
-    if orch in _STATEFUL_ORCHS:
-        return c.root / "target" / "devenv"
-    return Path(tempfile.mkdtemp(prefix="devenv-dispatch-"))
+def _workdir(c: _Ctx) -> Path:
+    # stable by default: state written by one call (CLI or MCP) must be found by the next
+    return c.workdir if c.workdir is not None else c.root / "target" / "devenv"
 
 
 def _confine_handle(c: _Ctx, h) -> None:
     if h.orchestrator not in _STATEFUL_ORCHS:
         return
-    base = (_workdir(c, h.orchestrator) / h.orchestrator).resolve()
+    base = (_workdir(c) / h.orchestrator).resolve()
     if not Path(h.id).resolve().is_relative_to(base):
         raise _bad(f"handle.id must live under the {h.orchestrator} state dir {base}", "handle.id")
 
@@ -342,7 +338,7 @@ def _deploy(c: _Ctx) -> dict:
         raise _bad("config must be an object", "config")
     c.host = host_id
     driver = _driver(c, orch, host_id)
-    workdir = _workdir(c, orch)
+    workdir = _workdir(c)
     req = DeployRequest(target_id, host_id, artifact, dict(config), workdir, bool(a.get("dry_run", False)))
     res = driver.deploy(req)
     data = {

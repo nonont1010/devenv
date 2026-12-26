@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- deploy/manage now default to `<repo>/target/devenv` for `local_fs` (and `docker`) instead of a new temp directory per call, so redeploys are idempotent across CLI and MCP.
 - cvm: run the one-shot form `cvm [OPTIONS] -- TASK` (`cvm run` targets a named VM); `logs` no longer falls back to `cvm logs`, which would start an agent.
 - iacforge: drop the nonexistent `--provider` flag (the `provider` config key is now rejected), pass `--engine` to destroy, keep state when destroy fails, and refuse a changed stack path or engine.
 - tart: a failed `tart set` now removes the clone, a failed delete of the old VM stops a replacement, and a failed replacement clone no longer reports the old VM as deployed.
