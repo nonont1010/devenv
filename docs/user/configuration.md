@@ -149,7 +149,7 @@ Every entry under `spec.hosts` must define:
 When a command or pipeline stage references a logical secret (e.g., `secret_refs: [registry_token]`):
 
 1. **Process environment:** Read the env var named in `env` (or read the file referenced by `path_env`).
-2. **Optional OS keychain:** Query the platform keychain adapter if `keychain: true` is declared on the reference.
+2. **Optional OS keychain:** Query the platform keychain if `keychain: true` is declared on the reference ([setup](../usermanual/02-configuration-and-secrets.md#os-keychain)).
 3. **Optional vault broker:** Request an ephemeral in-memory secret or session via `identity-disc-vault` / `cvm --vault` for guest jobs.
 4. **Typed failure:** If unresolved, return `authz` or `missing_tool` (non-zero exit code). `devenv` **never** prompts to write secrets into the repository.
 

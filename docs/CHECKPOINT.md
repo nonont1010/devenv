@@ -1,47 +1,42 @@
 ---
-status: READY — every orchestrator is routed through deploy/manage
-next: keychain/vault secret provider (design first)
+status: READY — keychain secret_refs, LAN spend gate and accurate status are done
+next: decide whether devenv-lan should be read-only by default
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
 # Checkpoint — devenv — 2026-12-26
 
-**Status:** orchestrator dispatch complete; local `PASS 59/59`  
-**Branch:** `main`, pushed to `origin/main`  
+**Status:** local `PASS 63/63`  
+**Branch:** `main`  
 **Background:** none
 
 ## 1. Goal (user words)
 
-"Keep going on all the work, the mergers and such. Only [stop] if you need to ask me something and need my decision. coordinate with other agents and work in branches, remotes, etc as needed"
+"go with your recommendations: OS keychain, local-only opt-in, accurate status, skip mDNS"
 
 ## 2. Done
 
-- tart, proxmox, cvm, iacforge routed; all ten orchestrators dispatchable.
-- cvm and iacforge drivers fixed against the real CLI source (not run live).
-- `graphify-out/` untracked (`be82bc9`); it remains in history at `d8899fc`, which is also mislabelled "tart" and carries proxmox.
+- `secret_refs` `keychain: true` (registry, trust); never read for network callers.
+- `cvm` / `iacforge` deploy/destroy refused over authenticated `devenv-lan` without `DEVENV_LAB_ALLOW_SPEND=1`.
+- `status` says `running` only when the backend confirms it (contract updated).
 
 ## 3. Dead ends / limits
 
+- The LAN gate is not a boundary: `build` with `command`, `pipeline.run`, `registry pull` with `dest`, and caller-chosen `token_env` + `base_url` give a token holder command execution, file writes and env-var disclosure.
 - Verify-host details are kept out of this public repo.
 - Repo-wide `ruff` has many pre-existing findings; compare changed files only.
-- VM, cvm and iacforge drivers are fake-runner tested only.
+- Keychain, VM, tart, cvm, iacforge and kubernetes checks are fake-runner tested only.
 
 ## 4. Uncommitted files
 
 None.
 
-## 5. Still planned
+## 5. Open questions
 
-1. Keychain / vault secret provider injection (design choice: which backends, how referenced).
-2. Optional mDNS (`_devenv._tcp`).
-
-Open questions:
-
-- Non-scaffold drivers report `running` from the local record (tart never starts the VM; a cvm task has finished). Changing this changes the driver contract.
-- A LAN token holder can now trigger `cvm` agent runs (spends money) and `iacforge apply` on the host.
+- Should authenticated LAN callers be limited to read-only commands unless the server opts in?
 - `spec/.../contracts/orchestrator.md` says `qemu_bsd` wraps `win-devvm/bsd-vm.sh`; the driver calls `provision.sh` / `vm.sh`. Unverified.
 - Config hosts use `os_family: macos`; drivers use `darwin`. Matters once remote hosts are wired.
-- Earlier commits of the checkpoint and handoff name the private verify host; removing that needs a history rewrite.
+- Older commits (including `d8899fc`, mislabelled, with `graphify-out/`) stay unless a history rewrite is approved.
 
 ## 6. Invariants
 

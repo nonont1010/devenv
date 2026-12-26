@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from collections.abc import Mapping
 
 from devenv.core.errors import DevenvError
 
@@ -40,6 +41,7 @@ def publish(
     repo_root: Path | None = None,
     require_token: bool = False,
     token_env: str = "DEVENV_REGISTRY_TOKEN",
+    environ: Mapping[str, str] | None = None,
     backend: str = "local",
     base_url: str | None = None,
     http_client: object | None = None,
@@ -57,6 +59,7 @@ def publish(
             repo_root=repo_root,
             require_token=require_token,
             token_env=token_env,
+            environ=environ,
         )
     from . import oci as oci_backend
 
@@ -69,6 +72,7 @@ def publish(
         base_url=base_url,
         require_token=True,  # remote always requires token
         token_env=token_env,
+        environ=environ,
         http_client=http_client,
     )
 
@@ -83,6 +87,7 @@ def pull(
     repo_root: Path | None = None,
     require_token: bool = False,
     token_env: str = "DEVENV_REGISTRY_TOKEN",
+    environ: Mapping[str, str] | None = None,
     backend: str = "local",
     base_url: str | None = None,
     http_client: object | None = None,
@@ -98,6 +103,7 @@ def pull(
             repo_root=repo_root,
             require_token=require_token,
             token_env=token_env,
+            environ=environ,
         )
     from . import oci as oci_backend
 
@@ -109,5 +115,6 @@ def pull(
         base_url=base_url,
         require_token=True,
         token_env=token_env,
+        environ=environ,
         http_client=http_client,
     )

@@ -252,6 +252,7 @@ def call_tool(
     root: Path | None = None,
     local_path: Path | None = None,
     workdir: Path | None = None,
+    remote: bool = False,
 ) -> dict:
     """Invoke one tool and return a DevenvCommandEnvelope dict. Never raises."""
     started = utc_now_iso()
@@ -277,7 +278,8 @@ def call_tool(
         # so remote callers can't inject non-JSON behavior into dispatch.
         args = {k: v for k, v in arguments.items()
                 if k != "auth_token_env" and not (isinstance(k, str) and k.startswith("_"))}
-        return dispatch(Command(entry[0], args), root=root, local_path=local_path, workdir=workdir)
+        return dispatch(Command(entry[0], args), root=root, local_path=local_path, workdir=workdir,
+                        remote=remote)
     except Exception as exc:  # noqa: BLE001 - surface must never raise
         return error_envelope("unknown", DevenvError("internal", f"internal error: {type(exc).__name__}"),
                               started_at=started)
@@ -294,6 +296,7 @@ def handle_rpc(
     root: Path | None = None,
     local_path: Path | None = None,
     protocol_version: str | None = None,
+    remote: bool = False,
 ) -> dict | None:
     """Handle one MCP JSON-RPC message. Notifications return ``None``."""
     if not isinstance(msg, dict) or "method" not in msg:
@@ -330,6 +333,7 @@ def handle_rpc(
             params.get("arguments"),
             root=root,
             local_path=local_path,
+            remote=remote,
         )
         return ok({"content": [{"type": "text", "text": json.dumps(env)}],
                    "structuredContent": env, "isError": not env.get("ok", False)})

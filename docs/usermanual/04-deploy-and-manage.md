@@ -145,7 +145,7 @@ These two paths are tested with a fake runner only; they have not been run again
 $D deploy --target darwin.dev --orchestrator tart --kind vm_image --artifact oci://registry.example/macos-base:1.0.0 --name macos-base --version 1.0.0 --digest sha256:<64 hex> --config-json '{"vm_name": "mac1", "ram_mb": 8192}' --dry-run
 ```
 
-- Deploy clones and configures the VM but does **not** start it. `manage status` reports `running` whenever the deployment is recorded, so start the VM yourself with `tart run`.
+- Deploy clones and configures the VM but does **not** start it, so `manage status` reports `stopped` until you run `tart run`. It reads `tart list`: a missing VM is `failed`, and `unknown` means `tart` could not be asked.
 - Changing the config stops and deletes the old VM before cloning.
 - `force: true` deletes an existing VM named `vm_name` before the first clone.
 - State lives in `<workdir>/tart/<target_id>/`; the default workdir is `<repo>/target/devenv`.
@@ -170,8 +170,9 @@ $D deploy --target agent.task --orchestrator cvm --kind task --artifact task://s
 $D deploy --target infra.dev --orchestrator iacforge --artifact ./stack.yaml --config-json '{"stack": "/abs/path/stack.yaml"}' --dry-run
 ```
 
-- **cvm** runs `cvm [OPTIONS] -- <task>` and waits for it to finish (up to 30 minutes). An agent task costs money, and `dir` copies that directory (relative to where `devenv` runs) into the sandbox. `manage status` reports `running` while the record exists; `manage destroy` removes only devenv's record, so a workspace kept with `keep` stays.
-- **iacforge** runs `apply` in the stack file's directory, and `destroy` with the same engine. Use an absolute `stack` path; a relative one resolves under the state directory. The provider is set in the stack file. Changing the stack path or engine is refused until you destroy the old deployment. A failed `destroy` keeps the record unless `--force`.
+- **cvm** runs `cvm [OPTIONS] -- <task>` and waits for it to finish (up to 30 minutes). An agent task costs money, and `dir` copies that directory (relative to where `devenv` runs) into the sandbox. `manage status` reports `stopped` and healthy: the task has completed. `manage destroy` removes only devenv's record, so a workspace kept with `keep` stays.
+- **iacforge** runs `apply` in the stack file's directory, and `destroy` with the same engine. Use an absolute `stack` path; a relative one resolves under the state directory. The provider is set in the stack file. Changing the stack path or engine is refused until you destroy the old deployment. A failed `destroy` keeps the record unless `--force`. `manage status` reports `unknown`: live resources are not checked.
+- Over `devenv-lan` with auth on, `cvm` and `iacforge` deploy and destroy return `authz` unless the server sets `DEVENV_LAB_ALLOW_SPEND=1` (dry runs are allowed).
 
 ## Handles
 
@@ -241,6 +242,10 @@ $D --json guests list | jq -r '.data.guests[] | [.name,.maturity] | @tsv'
 - Destroy is idempotent and only removes directories the driver itself marked.
 - `dry_run` never touches a runner or the filesystem for drivers that implement it.
 - Literal `token`/`password` arguments are rejected; pass env var names ([chapter 2](02-configuration-and-secrets.md#secrets-by-name)).
+
+## What `manage status` checks
+
+`running` means the backend confirmed it just now. `libvirt`, `parallels` and `qemu_bsd` read the hypervisor state from `vm.sh status`; `kubernetes` reads ready replicas with `kubectl get deployment`; `tart` reads `tart list`; `docker` inspects the container; `local_fs` re-hashes the payload. When the backend cannot be asked, the phase is `unknown` and not healthy.
 
 ## Not available yet
 

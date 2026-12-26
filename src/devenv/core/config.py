@@ -12,6 +12,7 @@ from typing import Any
 
 import yaml
 
+from . import keychain
 from .errors import DevenvError
 
 SECRET_KEY_RE = re.compile(r"password|secret|token|private_key", re.I)
@@ -161,10 +162,37 @@ def load_config(repo_root: Path | str, local_path: Path | str | None = None) -> 
     return Config(data=data, has_local=has_local, warnings=warnings)
 
 
+def secret_environ(
+    config: Config,
+    env_name: str,
+    environ: Mapping[str, str] | None = None,
+    *,
+    runner: Any | None = None,
+    platform: str | None = None,
+) -> Mapping[str, str]:
+    """*environ*, plus *env_name* from the OS keychain when it is unset and a ``secret_ref``
+    naming it sets ``keychain: true``. ``os.environ`` itself is never modified."""
+    env = os.environ if environ is None else environ
+    if env.get(env_name):
+        return env
+    for name, ref in (config.spec.get("secret_refs") or {}).items():
+        if isinstance(ref, dict) and ref.get("keychain") is True and ref.get("env") == env_name:
+            val = keychain.lookup(str(name), runner=runner, platform=platform)
+            if val:
+                return {**env, env_name: val}
+    return env
+
+
 def resolve_secret(
-    config: Config, name: str, environ: Mapping[str, str] | None = None
+    config: Config,
+    name: str,
+    environ: Mapping[str, str] | None = None,
+    *,
+    runner: Any | None = None,
+    platform: str | None = None,
 ) -> str:
-    """Resolve a secret_ref from the environment only. Raises authz if unset (TC-SEC-03)."""
+    """Resolve a secret_ref: environment, then the OS keychain if ``keychain: true``.
+    Raises authz if neither has it (TC-SEC-03)."""
     env = os.environ if environ is None else environ
     refs = config.spec.get("secret_refs") or {}
     ref = refs.get(name)
@@ -179,6 +207,10 @@ def resolve_secret(
         raise DevenvError("invalid_input", f"secret_ref {name} declares no env/path_env")
     for n in names:
         val = env.get(n)
+        if val:
+            return val
+    if ref.get("keychain") is True:
+        val = keychain.lookup(name, runner=runner, platform=platform)
         if val:
             return val
     raise DevenvError(

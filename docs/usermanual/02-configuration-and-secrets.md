@@ -87,7 +87,26 @@ $EDITOR .env                          # fill in locally; never commit
 set -a; . ./.env; set +a              # export for this shell
 ```
 
-Resolution is environment-only; `github_token` also accepts `GH_TOKEN`. An unset ref raises `authz` ("set environment variable …"), never a prompt. Keychain/vault resolution described in older design pages is **not implemented**.
+Resolution is the environment first, then the OS keychain for refs that set `keychain: true`; `github_token` also accepts `GH_TOKEN`. An unset ref raises `authz` ("set environment variable …"). Vault brokers described in older design pages are **not implemented**.
+
+### OS keychain
+
+```yaml
+spec:
+  secret_refs:
+    registry_token:
+      env: DEVENV_REGISTRY_TOKEN
+      keychain: true      # used only when DEVENV_REGISTRY_TOKEN is unset
+```
+
+Store the value yourself, with service `devenv` and the ref name as the account:
+
+```bash
+secret-tool store --label devenv service devenv account registry_token   # Linux
+security add-generic-password -s devenv -a registry_token -w              # macOS
+```
+
+`registry publish|pull` and `trust sign|verify|doctor` use it (add `keychain: true` to `signing_identity` for signing). `devenv` only reads the item. Network callers of `devenv-lan` never reach the keychain. A locked keychain may show an OS unlock prompt; after 30 seconds the lookup is treated as unavailable.
 
 Where secrets are consumed today: the `kubernetes` driver reads the kubeconfig path from `DEVENV_KUBECONFIG`; `provision host` passes `DEVENV_SSH_KEY_PATH` to `ssh -i` when set. Other refs are declared for future pipeline stages.
 

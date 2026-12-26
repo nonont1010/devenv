@@ -15,6 +15,12 @@ Required when the bind host is not loopback **or** ``DEVENV_LAB_REQUIRE_AUTH=1``
 Bearer token must match ``DEVENV_LAB_TOKEN``. LAN bind without the token is
 refused at process start (exit 10).
 
+Network callers
+---------------
+When auth is required, callers are treated as remote: ``cvm`` and ``iacforge`` deploy/destroy are
+refused unless the server sets ``DEVENV_LAB_ALLOW_SPEND=1``, and the OS keychain is never read.
+This is not a sandbox: ``build`` and ``pipeline.run`` still execute commands for any token holder.
+
 Origin
 ------
 When an ``Origin`` header is present it must match loopback or the request
@@ -156,7 +162,7 @@ def create_app(
 
     def _run(request: Request, tool: str, args: dict) -> JSONResponse:
         r, loc = _paths(request)
-        env = call_tool(tool, args, root=r, local_path=loc)
+        env = call_tool(tool, args, root=r, local_path=loc, remote=require)
         return JSONResponse(env, status_code=_status(env))
 
     async def health(request: Request) -> JSONResponse:
@@ -248,7 +254,7 @@ def create_app(
         accept = request.headers.get("accept", "application/json, text/event-stream")
 
         def _one(msg: Any) -> dict | None:
-            return handle_rpc(msg, root=r, local_path=loc)
+            return handle_rpc(msg, root=r, local_path=loc, remote=require)
 
         # Batch: list of messages
         if isinstance(body, list):

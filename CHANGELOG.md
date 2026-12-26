@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `secret_refs` with `keychain: true` fall back to the OS keychain (macOS `security`, Linux `secret-tool`); used by `registry publish|pull` and `trust`.
 - deploy/manage dispatch now reaches the docker orchestrator (local daemon only); new deploy flags --port, --env, --restart.
 - deploy/manage dispatch now reaches the libvirt orchestrator (local host only); new deploy flag --config-json and manage status/destroy flag --workdir.
 - deploy/manage dispatch now reaches the kubernetes orchestrator (local kubectl only); new kubernetes config key `context` selects the kubeconfig context and is recorded so status/destroy reach the same cluster.
@@ -22,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Streamable MCP on `devenv-lan`: `GET|POST /mcp` (JSON-RPC; SSE when preferred)
 - OCI remote registry backend: `registry publish|pull --backend oci --base-url` (token required)
 - Standalone `devenv build` and `devenv test` (verify.sh gate) on CLI/MCP/dispatch
+
+### Changed
+
+- `manage status` reports `running` only when the backend confirms it: `tart`, `libvirt`, `parallels`, `qemu_bsd` and `kubernetes` query it (`unknown` if they cannot), a finished `cvm` task is `stopped` and healthy, and `iacforge` is `unknown`.
+- Authenticated `devenv-lan` callers can no longer run `cvm` or `iacforge` deploy/destroy unless the server sets `DEVENV_LAB_ALLOW_SPEND=1`.
 
 ### Fixed
 

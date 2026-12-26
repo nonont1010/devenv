@@ -18,6 +18,7 @@ import re
 import shutil
 import tempfile
 from pathlib import Path
+from collections.abc import Mapping
 
 from devenv.core.errors import DevenvError
 
@@ -40,10 +41,10 @@ def _bad(msg: str, *, path: str | None = None) -> DevenvError:
     return DevenvError("invalid_input", msg, path=path)
 
 
-def _check_token(*, require_token: bool, token_env: str) -> None:
+def _check_token(*, require_token: bool, token_env: str, environ: Mapping[str, str] | None = None) -> None:
     if not require_token:
         return
-    val = os.environ.get(token_env)
+    val = (os.environ if environ is None else environ).get(token_env)
     if val is None or val == "":
         raise DevenvError("authz", f"missing secret env {token_env}")
 
@@ -182,9 +183,10 @@ def publish(
     repo_root: Path | None = None,
     require_token: bool = False,
     token_env: str = "DEVENV_REGISTRY_TOKEN",
+    environ: Mapping[str, str] | None = None,
 ) -> ArtifactRecord:
     """Copy src into content-addressed blob store; write ref metadata; return ArtifactRecord."""
-    _check_token(require_token=require_token, token_env=token_env)
+    _check_token(require_token=require_token, token_env=token_env, environ=environ)
     if kind not in _ARTIFACT_KINDS:
         raise _bad(
             f"invalid artifact kind {kind!r}; expected one of {sorted(_ARTIFACT_KINDS)}",
@@ -241,9 +243,10 @@ def pull(
     repo_root: Path | None = None,
     require_token: bool = False,
     token_env: str = "DEVENV_REGISTRY_TOKEN",
+    environ: Mapping[str, str] | None = None,
 ) -> ArtifactRecord:
     """Resolve ref, copy blob to dest, return ArtifactRecord."""
-    _check_token(require_token=require_token, token_env=token_env)
+    _check_token(require_token=require_token, token_env=token_env, environ=environ)
     if digest is not None and not _DIGEST_RE.match(digest):
         raise _bad(f"digest must match ^sha256:[a-f0-9]{{64}}$, got {digest!r}", path="digest")
 

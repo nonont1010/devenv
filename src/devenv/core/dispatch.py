@@ -9,6 +9,7 @@ and ``devenv.guests.types``; unifying them under ``devenv.core`` is deferred.
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 from collections.abc import Callable, Mapping
@@ -16,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .config import Config, load_config
+from .config import Config, load_config, secret_environ
 from .doctor import doctor as run_doctor
 from .envelope import error_envelope, ok_envelope, utc_now_iso, validate_envelope
 from .errors import DevenvError
@@ -28,6 +29,7 @@ __all__ = ["Command", "dispatch", "COMMANDS"]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SECRET_FLAGS = ("token", "password", "signing_identity")
 _DEFAULT_ORCH = "local_fs"
+_SIGNING_ENV = "DEVENV_SIGNING_IDENTITY"
 # every registered orchestrator is dispatchable; all but local_fs drive the local host only
 # (host_id names the machine running the tool; the kubernetes cluster is config.context)
 _LOCAL_ONLY_ORCHS = frozenset(
@@ -37,6 +39,9 @@ _STATEFUL_ORCHS = _LOCAL_ONLY_ORCHS - {"docker"}
 _VM_FACADE_ORCHS = frozenset({"libvirt", "parallels", "qemu_bsd"})
 _LOCAL_HOST_IDS = frozenset({"local", "localhost"})
 _PLATFORM_FAMILIES = ("linux", "darwin", "freebsd", "openbsd")
+# these spend money (agent runs) or change infrastructure: network callers need an explicit opt-in
+_REMOTE_GATED_ORCHS = frozenset({"cvm", "iacforge"})
+_REMOTE_OPT_IN_ENV = "DEVENV_LAB_ALLOW_SPEND"
 
 
 @dataclass(frozen=True)
@@ -53,6 +58,7 @@ class _Ctx:
     workdir: Path | None
     args: Mapping[str, Any]
     host: str = "local"
+    remote: bool = False  # caller reached us over an authenticated network surface
 
     def cfg(self) -> Config:
         if self.config is None:
@@ -105,6 +111,22 @@ def _map_error(exc: BaseException) -> DevenvError:
     if isinstance(exc, ot.OrchestratorError):
         return DevenvError("dependency_fault", str(exc))
     return DevenvError("internal", f"internal error: {type(exc).__name__}")
+
+
+def _secret_env(c: _Ctx, env_name: str) -> Mapping[str, str]:
+    """Environment for a secret consumer; the OS keychain is never read for network callers."""
+    if c.remote:
+        return os.environ
+    return secret_environ(c.cfg(), env_name, runner=c.args.get("_keychain_runner"))
+
+
+def _gate_remote(c: _Ctx, orch: str) -> None:
+    if c.remote and orch in _REMOTE_GATED_ORCHS and os.environ.get(_REMOTE_OPT_IN_ENV) != "1":
+        raise DevenvError(
+            "authz",
+            f"orchestrator {orch!r} is local-only; set {_REMOTE_OPT_IN_ENV}=1 on the server to allow network callers",
+            path="orchestrator",
+        )
 
 
 # ---------------------------------------------------------------- handlers
@@ -338,6 +360,8 @@ def _deploy(c: _Ctx) -> dict:
         raise _bad("config must be an object", "config")
     c.host = host_id
     driver = _driver(c, orch, host_id)
+    if not a.get("dry_run", False):
+        _gate_remote(c, orch)
     workdir = _workdir(c)
     req = DeployRequest(target_id, host_id, artifact, dict(config), workdir, bool(a.get("dry_run", False)))
     res = driver.deploy(req)
@@ -367,6 +391,7 @@ def _manage_destroy(c: _Ctx) -> dict:
     h = _handle(c.args.get("handle"))
     c.host = h.host_id
     driver = _driver(c, h.orchestrator, h.host_id)
+    _gate_remote(c, h.orchestrator)
     _confine_handle(c, h)
     driver.destroy(h, force=bool(c.args.get("force", False)))
     return ok_envelope("manage destroy", {"handle": _handle_dict(h), "destroyed": True},
@@ -521,6 +546,7 @@ def _registry_publish(c: _Ctx) -> dict:
         repo_root=c.root,
         require_token=bool(c.args.get("require_token", False)),
         token_env=token_env,
+        environ=_secret_env(c, token_env),
         backend=backend,
         base_url=base_url,
     )
@@ -561,6 +587,7 @@ def _registry_pull(c: _Ctx) -> dict:
         repo_root=c.root,
         require_token=bool(c.args.get("require_token", False)),
         token_env=token_env,
+        environ=_secret_env(c, token_env),
         backend=backend,
         base_url=base_url,
     )
@@ -645,7 +672,7 @@ def _trust_doctor(c: _Ctx) -> dict:
     from ..trust import doctor as trust_doctor
 
     started = utc_now_iso()
-    rep = trust_doctor(which=_which(c))
+    rep = trust_doctor(which=_which(c), env=_secret_env(c, _SIGNING_ENV))
     warnings = list(c.cfg().warnings) + list(rep.warnings)
     return ok_envelope(
         "trust doctor",
@@ -664,7 +691,7 @@ def _trust_sign(c: _Ctx) -> dict:
     scheme = c.args.get("scheme") or "mgtls"
     if not isinstance(scheme, str) or not scheme:
         raise _bad("scheme must be a non-empty string", "scheme")
-    record = sign(digest=digest, scheme=scheme, which=_which(c))
+    record = sign(digest=digest, scheme=scheme, which=_which(c), env=_secret_env(c, _SIGNING_ENV))
     return ok_envelope(
         "trust sign",
         record.to_dict(),
@@ -681,7 +708,8 @@ def _trust_verify(c: _Ctx) -> dict:
     digest = _req_str(c.args, "digest")
     scheme = _req_str(c.args, "scheme")
     value = _req_str(c.args, "value")
-    valid = verify(digest=digest, scheme=scheme, value=value, which=_which(c))
+    valid = verify(digest=digest, scheme=scheme, value=value, which=_which(c),
+                   env=_secret_env(c, _SIGNING_ENV))
     return ok_envelope(
         "trust verify",
         {"valid": valid, "digest": digest, "scheme": scheme},
@@ -758,15 +786,19 @@ def dispatch(
     local_path: Path | None = None,
     config: Config | None = None,
     workdir: Path | None = None,
+    remote: bool = False,
 ) -> dict:
-    """Run *cmd*; always return a schema-valid command envelope dict. Never raises."""
+    """Run *cmd*; always return a schema-valid command envelope dict. Never raises.
+
+    *remote* marks a network caller: gated orchestrators need an opt-in and the OS keychain is off.
+    """
     started = utc_now_iso()
     name = getattr(cmd, "name", None)
     label = COMMANDS[name][0] if isinstance(name, str) and name in COMMANDS else (
         str(name).replace(".", " ") if isinstance(name, str) and name else "unknown"
     )
     ctx = _Ctx(Path(root) if root else _REPO_ROOT, Path(local_path) if local_path else None,
-               config, Path(workdir) if workdir else None, {})
+               config, Path(workdir) if workdir else None, {}, remote=remote)
     try:
         args = cmd.args if isinstance(cmd.args, Mapping) else {}
         if not isinstance(cmd.args, Mapping):

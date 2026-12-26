@@ -15,6 +15,7 @@ import json
 import os
 import re
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urljoin
 
@@ -36,10 +37,11 @@ def _bad(msg: str, *, path: str | None = None) -> DevenvError:
     return DevenvError("invalid_input", msg, path=path)
 
 
-def _check_token(*, require_token: bool, token_env: str) -> str:
+def _check_token(*, require_token: bool, token_env: str, environ: Mapping[str, str] | None = None) -> str:
+    env = os.environ if environ is None else environ
     if not require_token:
-        return os.environ.get(token_env, "") or ""
-    val = os.environ.get(token_env)
+        return env.get(token_env, "") or ""
+    val = env.get(token_env)
     if val is None or val == "":
         raise DevenvError("authz", f"missing secret env {token_env}")
     return val
@@ -148,9 +150,10 @@ def publish(
     base_url: str | None = None,
     require_token: bool = True,
     token_env: str = "DEVENV_REGISTRY_TOKEN",
+    environ: Mapping[str, str] | None = None,
     http_client: Any | None = None,
 ) -> ArtifactRecord:
-    token = _check_token(require_token=require_token, token_env=token_env)
+    token = _check_token(require_token=require_token, token_env=token_env, environ=environ)
     if kind not in _ARTIFACT_KINDS:
         raise _bad(
             f"invalid artifact kind {kind!r}; expected one of {sorted(_ARTIFACT_KINDS)}",
@@ -232,9 +235,10 @@ def pull(
     base_url: str | None = None,
     require_token: bool = True,
     token_env: str = "DEVENV_REGISTRY_TOKEN",
+    environ: Mapping[str, str] | None = None,
     http_client: Any | None = None,
 ) -> ArtifactRecord:
-    token = _check_token(require_token=require_token, token_env=token_env)
+    token = _check_token(require_token=require_token, token_env=token_env, environ=environ)
     if digest is not None and not _DIGEST_RE.match(digest):
         raise _bad(f"digest must match ^sha256:[a-f0-9]{{64}}$, got {digest!r}", path="digest")
     if version is None:

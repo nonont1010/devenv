@@ -37,7 +37,7 @@ secret_refs:
 Resolution order for each `secret_ref`:
 
 1. Process environment variable named in `env` / `path_env`.
-2. Optional OS keychain lookup if `keychain: true` (platform adapter).
+2. OS keychain lookup if `keychain: true`: service `devenv`, account = the ref name (macOS `security`, Linux `secret-tool`). Never for network callers.
 3. Optional `identity-disc-vault` / `cvm --vault` broker for guest jobs.
 4. Else: typed error `authz` or `missing_tool` — **never** prompt-write into the repo.
 

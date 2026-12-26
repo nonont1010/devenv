@@ -34,6 +34,8 @@ curl -s -H "Authorization: Bearer $DEVENV_LAB_TOKEN" \
   http://LAB_HOST:8790/lab/catalog
 ```
 
+**A LAN token is full trust.** `cvm` and `iacforge` deploy/destroy are refused to network callers unless the server sets `DEVENV_LAB_ALLOW_SPEND=1`, and the OS keychain is never read for them. This guards against accidental spend; it is not a sandbox, because `build` (`command`) and `pipeline.run` still execute commands for anyone holding the token.
+
 **Threat model:** loopback may stay token-optional. Binding off-loopback **requires** `DEVENV_LAB_TOKEN` and `Authorization: Bearer …`. Do not document or operate an unauthenticated non-loopback bind.
 
 ## MCP tools (stdio still primary)
