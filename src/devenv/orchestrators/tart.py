@@ -118,6 +118,13 @@ class TartDriver:
             raise OrchestratorError(f"tart {args[0]} timed out after {timeout_s}s")
         return r
 
+    def _remove_vm(self, vm: str, *, force: bool = False) -> None:
+        self._tart(["stop", vm], 60)  # not running / unknown is fine
+        r = self._tart(["delete", vm], 120)
+        out = (r.stderr + r.stdout).lower()
+        if r.exit_code != 0 and "does not exist" not in out and "no such" not in out and not force:
+            raise OrchestratorError(f"tart delete failed: {r.stderr.strip()}")
+
     # -- API
     def doctor(self, host: HostRecord) -> list[str]:
         problems = []
@@ -154,7 +161,9 @@ class TartDriver:
             return DeployResult(handle, endpoints, ())
 
         if prior and prior.get("vm_name"):  # config changed: replace the old VM
-            self._tart(["delete", prior["vm_name"]], 120)
+            self._remove_vm(prior["vm_name"])
+            # the old VM is gone: a failed clone below must not leave state claiming it is deployed
+            shutil.rmtree(root)  # not just the marker: status/destroy refuse an unmarked dir
         elif cfg["force"]:
             self._tart(["delete", cfg["vm_name"]], 120)  # failure (no such VM) is fine
         r = self._tart(clone, 1800)
@@ -163,6 +172,7 @@ class TartDriver:
         if len(sets) > 2:
             r = self._tart(sets, 60)
             if r.exit_code != 0:
+                self._tart(["delete", cfg["vm_name"]], 120)  # else the next clone hits "already exists"
                 raise OrchestratorError(f"tart set failed: {r.stderr.strip()}")
 
         root.mkdir(parents=True, exist_ok=True)
@@ -213,11 +223,7 @@ class TartDriver:
         vm = self._load(root).get("vm_name")
         try:
             if vm:
-                self._tart(["stop", vm], 60)  # not running / unknown is fine
-                r = self._tart(["delete", vm], 120)
-                if r.exit_code != 0 and "does not exist" not in (r.stderr + r.stdout).lower() \
-                        and "no such" not in (r.stderr + r.stdout).lower() and not force:
-                    raise OrchestratorError(f"tart delete failed: {r.stderr.strip()}")
+                self._remove_vm(vm, force=force)
         except (DriverUnavailableError, MissingToolError):
             if not force:
                 raise  # cannot prove the VM is gone; force=True swallows

@@ -10,6 +10,7 @@
 - [Deploy a VM with libvirt](#deploy-a-vm-with-libvirt)
 - [Deploy to Kubernetes](#deploy-to-kubernetes)
 - [Deploy a VM with parallels or qemu_bsd](#deploy-a-vm-with-parallels-or-qemu_bsd)
+- [Deploy a VM with tart](#deploy-a-vm-with-tart)
 - [Handles](#handles)
 - [Status and destroy](#status-and-destroy)
 - [Artifacts](#artifacts)
@@ -21,14 +22,14 @@
 
 | Command | Status |
 |---|---|
-| `devenv deploy` | **Built** — `local_fs`, `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`), `parallels` (local macOS host only), `qemu_bsd` (local host only) |
-| `devenv manage status` | **Built** — `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd` |
-| `devenv manage destroy` | **Built** — `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, idempotent |
-| `deploy --orchestrator tart\|proxmox\|cvm\|iacforge` | **Not dispatchable yet** → `dependency_fault`, exit `8` |
+| `devenv deploy` | **Built** — `local_fs`, `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`), `parallels` (local macOS host only), `qemu_bsd` (local host only), `tart` (local macOS host only) |
+| `devenv manage status` | **Built** — `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart` |
+| `devenv manage destroy` | **Built** — `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, idempotent |
+| `deploy --orchestrator proxmox\|cvm\|iacforge` | **Not dispatchable yet** → `dependency_fault`, exit `8` |
 | a local-only orchestrator on an OS its driver does not support (e.g. `parallels` on Linux) | `unsupported_platform`, exit `6`, dry-run included |
 | `manage logs`, `manage exec` | **Not in CLI** (drivers implement them; dispatch does not expose them) |
 
-`docker` is dispatchable (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`; the cluster is chosen by `config.context`), `parallels` (local macOS host only), and `qemu_bsd` (local host only). The other four orchestrator drivers (`tart`, `proxmox`, `cvm`, `iacforge`) exist as modules with contract tests, but `dispatch` does not route `deploy`/`manage` to them yet.
+`docker` is dispatchable (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`; the cluster is chosen by `config.context`), `parallels` (local macOS host only), `qemu_bsd` (local host only), and `tart` (local macOS host only). The other three orchestrator drivers (`proxmox`, `cvm`, `iacforge`) exist as modules with contract tests, but `dispatch` does not route `deploy`/`manage` to them yet.
 
 ## Deploy
 
@@ -63,11 +64,11 @@ $D --json deploy --target local.fs --artifact /tmp/devenv-demo.txt --workdir "$W
 | `--target ID` (required) | Target id recorded in the handle (for `local_fs` any safe id works; use real ids from `targets list`) |
 | `--artifact URI_OR_PATH` (required) | Local path or `file://` URI for files |
 | `--kind` (default `file`), `--name`, `--version` (default `0`), `--digest` | Artifact metadata; `sha256` digest is computed for local files |
-| `--orchestrator` (default `local_fs`) | `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, or `qemu_bsd`; others return `dependency_fault` |
-| `--config-json JSON` | JSON object of driver settings for `libvirt`, `kubernetes`, `parallels`, or `qemu_bsd` (MCP: `config`); see [Deploy a VM with libvirt](#deploy-a-vm-with-libvirt), [Deploy to Kubernetes](#deploy-to-kubernetes), and [Deploy a VM with parallels or qemu_bsd](#deploy-a-vm-with-parallels-or-qemu_bsd) |
+| `--orchestrator` (default `local_fs`) | `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, or `tart`; others return `dependency_fault` |
+| `--config-json JSON` | JSON object of driver settings for `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, or `tart` (MCP: `config`); see [Deploy a VM with libvirt](#deploy-a-vm-with-libvirt), [Deploy to Kubernetes](#deploy-to-kubernetes), [Deploy a VM with parallels or qemu_bsd](#deploy-a-vm-with-parallels-or-qemu_bsd), and [Deploy a VM with tart](#deploy-a-vm-with-tart) |
 | `--host ID` | Recorded in the handle (default `local`) |
 | `--dest REL_PATH` | Destination under the payload directory (path-confined) |
-| `--workdir DIR` | Where state lives; default is a fresh temp dir for `local_fs` and `docker`, and the stable `<repo>/target/devenv` for `libvirt`, `kubernetes`, `parallels`, and `qemu_bsd` |
+| `--workdir DIR` | Where state lives; default is a fresh temp dir for `local_fs` and `docker`, and the stable `<repo>/target/devenv` for `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, and `tart` |
 | `--dry-run` | Plan only |
 
 Keep `--workdir` stable if you want to find the deployment later; the default temp dir is unique per call.
@@ -135,6 +136,19 @@ error [unsupported_platform]: orchestrator 'parallels' runs on darwin only; this
 
 These two paths are tested with a fake runner only; they have not been run against a real `win-devvm` checkout from this repo.
 
+## Deploy a VM with tart
+
+`--orchestrator tart` clones a macOS VM with the `tart` CLI (local macOS host only; other systems get `unsupported_platform`). `--config-json` takes `vm_name` (required), `image`, `ram_mb`, `vcpus`, and `force`. Without `image`, an `oci://` artifact URI is used, otherwise `<name>:<version>`.
+
+```bash
+$D deploy --target darwin.dev --orchestrator tart --kind vm_image --artifact oci://registry.example/macos-base:1.0.0 --name macos-base --version 1.0.0 --digest sha256:<64 hex> --config-json '{"vm_name": "mac1", "ram_mb": 8192}' --dry-run
+```
+
+- Deploy clones and configures the VM but does **not** start it. `manage status` reports `running` whenever the deployment is recorded, so start the VM yourself with `tart run`.
+- Changing the config stops and deletes the old VM before cloning.
+- `force: true` deletes an existing VM named `vm_name` before the first clone.
+- State lives in `<workdir>/tart/<target_id>/`; the default workdir is `<repo>/target/devenv`.
+
 ## Handles
 
 A **handle** is the 5-field record that identifies a deployment: `orchestrator`, `target_id`, `host_id`, `id`, `created_at`. `manage` needs it back. Pass it as one JSON object:
@@ -161,7 +175,7 @@ $D manage status  --handle-json "$H"   # phase=stopped healthy=False
 $D manage destroy --handle-json "$H" --force
 ```
 
-For `libvirt`, `kubernetes`, `parallels`, and `qemu_bsd` deployments, pass `--workdir DIR` to `manage status` and `manage destroy` with the same value used at deploy time.
+For `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, and `tart` deployments, pass `--workdir DIR` to `manage status` and `manage destroy` with the same value used at deploy time.
 
 `destroy` refuses forged handles and directories without the driver's state marker (path confinement; see `tests/security/test_path_confine.py`).
 
@@ -184,7 +198,8 @@ $D --json guests list | jq -r '.data.guests[] | [.name,.maturity] | @tsv'
 | `kubernetes` | beta | `kubectl` (dispatchable; local `kubectl`, cluster via `config.context`) |
 | `parallels` | beta | `win-devvm` with `HYPERVISOR=parallels` (dispatchable; local macOS host only) |
 | `qemu_bsd` | beta | `win-devvm` with `GUEST=freebsd` (dispatchable; local host only) |
-| `tart`, `cvm`, `iacforge` | beta | `tart`, `cvm`, `iacforge` |
+| `tart` | beta | `tart` CLI (dispatchable; local macOS host only) |
+| `cvm`, `iacforge` | beta | `cvm`, `iacforge` |
 | `proxmox` | scaffold | state-only |
 
 | Guest | Maturity |

@@ -143,16 +143,16 @@ PARITY_CASES: tuple[ParityCase, ...] = (
          "--dry-run"],
     ),
     ParityCase(
-        "deploy.tart_not_dispatchable",
+        "deploy.proxmox_not_dispatchable",
         "deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "tart",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "proxmox",
          "dry_run": True},
         "devenv_deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "tart",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "proxmox",
          "dry_run": True},
         ["deploy", "--target", "linux.amd64.docker", "--artifact", _OCI_ART["uri"],
          "--kind", "oci_image", "--name", _OCI_ART["name"], "--version", _OCI_ART["version"],
-         "--digest", _OCI_ART["digest"], "--orchestrator", "tart", "--dry-run"],
+         "--digest", _OCI_ART["digest"], "--orchestrator", "proxmox", "--dry-run"],
     ),
 )
 
@@ -218,6 +218,23 @@ def test_parallels_dry_run_same_shape_across_surfaces() -> None:
 def test_qemu_bsd_dry_run_same_shape_across_surfaces() -> None:
     _assert_vm_dry_run_parity("qemu_bsd", "freebsd.dev", _vm_art("freebsd-base"),
                               {"vm_name": "bsd1", "guest": "freebsd", "ram_mb": 2048}, ("linux", "darwin"))
+
+
+def test_tart_dry_run_same_shape_across_surfaces() -> None:
+    art, cfg = _vm_art("macos-base"), {"vm_name": "mac1", "ram_mb": 4096}
+    core_args = {"target_id": "darwin.dev", "artifact": art, "orchestrator": "tart", "config": cfg, "dry_run": True}
+    core = run_core("deploy", core_args)
+    mcp = run_mcp("devenv_deploy", core_args)
+    _rc, cli = run_cli(["deploy", "--target", "darwin.dev", "--artifact", art["uri"], "--kind", "vm_image",
+                        "--name", art["name"], "--version", art["version"], "--digest", art["digest"],
+                        "--orchestrator", "tart", "--config-json", json.dumps(cfg), "--dry-run"])
+    for env in (core, mcp, cli):
+        validate_envelope(env)
+        if sys.platform == "darwin":
+            assert env["ok"] and env["data"]["endpoints"] == {"vm": "mac1"}
+        else:
+            assert env["exit_code"] == 6 and env["error"]["code"] == "unsupported_platform"
+    assert not (ROOT / "target" / "devenv" / "tart" / "darwin.dev").exists()
 
 
 def test_platform_hook_is_not_reachable_from_mcp() -> None:

@@ -1,6 +1,6 @@
 # Operator Quickstart
 
-> **Status note:** This page describes the target workflow. Built today: `hosts`, `targets`, `orchestrators`, `guests`, `doctor`, `deploy` and `manage status|destroy` (`local_fs`, `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`), `parallels` (local macOS host only), and `qemu_bsd` (local host only)), `provision host`, `pipeline run|status`, and local FS `registry publish|pull`. `devenv build`, `devenv test`, `manage logs|exec`, and remote Nexus/OCI registry are **planned**. For verified commands see the [user manual](../usermanual/README.md) and [How-to](../how-to.md); [Purpose → maturity](../purpose.md#maturity-at-a-glance) is authoritative.
+> **Status note:** This page describes the target workflow. Built today: `hosts`, `targets`, `orchestrators`, `guests`, `doctor`, `deploy` and `manage status|destroy` (`local_fs`, `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`), `parallels` (local macOS host only), `qemu_bsd` (local host only), and `tart` (local macOS host only)), `provision host`, `pipeline run|status`, and local FS `registry publish|pull`. `devenv build`, `devenv test`, `manage logs|exec`, and remote Nexus/OCI registry are **planned**. For verified commands see the [user manual](../usermanual/README.md) and [How-to](../how-to.md); [Purpose → maturity](../purpose.md#maturity-at-a-glance) is authoritative.
 
 This guide walks through bringing up `devenv` on a local lab using abstract **`host_types`**. Concrete hostnames, SSH aliases, and checkout paths live only in your local gitignored `config/devenv.local.yaml`.
 
@@ -165,7 +165,7 @@ devenv targets show linux.amd64.docker
 
 ### Deploy and Manage (Dry-Run First)
 
-Only the `local_fs`, `docker` (local daemon), `libvirt` (local host), `kubernetes` (local `kubectl`), `parallels` (local macOS host), and `qemu_bsd` (local host) orchestrators are dispatchable today. (`devenv build` and `devenv test` are planned and not in the CLI.)
+Only the `local_fs`, `docker` (local daemon), `libvirt` (local host), `kubernetes` (local `kubectl`), `parallels` (local macOS host), `qemu_bsd` (local host), and `tart` (local macOS host) orchestrators are dispatchable today. (`devenv build` and `devenv test` are planned and not in the CLI.)
 
 ```bash
 echo hello > /tmp/devenv-demo.txt
