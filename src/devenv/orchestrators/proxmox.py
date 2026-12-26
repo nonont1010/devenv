@@ -126,7 +126,7 @@ class ProxmoxDriver:
         root = self._handle_root(handle)
         if root is None:
             return DeploymentStatus("stopped", False, "not deployed", {})
-        return DeploymentStatus("running", True, "scaffold: state recorded, no live check", self._load(root))
+        return DeploymentStatus("unknown", False, "scaffold: state recorded, no VM created or checked", self._load(root))
 
     def logs(self, handle: DeploymentHandle, *, since: str | None = None, tail: int = 200) -> str:
         if isinstance(tail, bool) or not isinstance(tail, int) or tail < 0:

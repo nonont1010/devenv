@@ -84,13 +84,13 @@ This document. Maturity tables in `docs/purpose.md`, `docs/HANDOFF.md`, and the 
 - Schemas loaded from `spec/.../contracts` via path / `DEVENV_CONTRACTS_DIR`.
 - Contract doctor probes a platform from `driver.platforms` (not hard-coded linux).
 - Trust v1: HMAC over digests keyed by `DEVENV_SIGNING_IDENTITY`; CA issue/apply stays in `mgtls`.
-- `deploy` / `manage` through dispatch reach `local_fs`, `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`; cluster via `config.context`), `parallels` (local macOS host only), `qemu_bsd` (local host only), and `tart` (local macOS host only); other orchestrators are driver+contract tested. A local-only orchestrator whose `driver.platforms` excludes the local OS returns `unsupported_platform`.
+- `deploy` / `manage` through dispatch reach `local_fs`, `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`; cluster via `config.context`), `parallels` (local macOS host only), `qemu_bsd` (local host only), `tart` (local macOS host only), and `proxmox` (local Linux host; state-only scaffold); other orchestrators are driver+contract tested. A local-only orchestrator whose `driver.platforms` excludes the local OS returns `unsupported_platform`.
 
 ## Explicitly still planned (not this milestone)
 
 | Item | Notes |
 |---|---|
-| Broader `deploy` / `manage` beyond `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, and `tart` | Drivers exist (`proxmox`, `cvm`, `iacforge`); not routed by dispatch yet |
+| Broader `deploy` / `manage` beyond `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, and `proxmox` | Drivers exist (`cvm`, `iacforge`); not routed by dispatch yet. Live `pvesh` wiring for `proxmox` is also not built |
 | Keychain / vault injection | Env/`path_env` names only today |
 | Optional mDNS `_devenv._tcp` | Deferred |
 | `manage logs|exec`, guest `ssh/provision` CLI | Drivers have primitives; surfaces deferred |

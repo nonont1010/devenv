@@ -88,7 +88,7 @@ The 14 seed targets:
 | BSD VMs | `freebsd.arm64.vm`, `freebsd.amd64.vm`, `openbsd.arm64.vm`, `openbsd.amd64.vm` |
 | Kubernetes | `k8s.default` |
 
-`targets list` only shows what is *defined*. Whether a target is *deployable* via `deploy` today depends on its orchestrator: only `local_fs`, `docker` (local daemon), `libvirt` (local host), `kubernetes` (local `kubectl`), `parallels` (local macOS host), `qemu_bsd` (local host), and `tart` (local macOS host) ([chapter 4](04-deploy-and-manage.md)).
+`targets list` only shows what is *defined*. Whether a target is *deployable* via `deploy` today depends on its orchestrator: only `local_fs`, `docker` (local daemon), `libvirt` (local host), `kubernetes` (local `kubectl`), `parallels` (local macOS host), `qemu_bsd` (local host), `tart` (local macOS host), and `proxmox` (local Linux host; state-only scaffold) ([chapter 4](04-deploy-and-manage.md)).
 
 ## Capacity classes
 

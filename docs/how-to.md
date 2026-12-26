@@ -89,7 +89,7 @@ No `jq`? Use `python3 -c 'import sys,json; ...'` on the same JSON.
 
 ## Deploy a file, check it, destroy it
 
-Seven orchestrators are reachable through `deploy` today: `local_fs` (copies the artifact into a jailed workdir), `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`; cluster via `config.context`), `parallels` (local macOS host only), `qemu_bsd` (local host only), and `tart` (local macOS host only). See the examples below the table.
+Eight orchestrators are reachable through `deploy` today: `local_fs` (copies the artifact into a jailed workdir), `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`; cluster via `config.context`), `parallels` (local macOS host only), `qemu_bsd` (local host only), `tart` (local macOS host only), and `proxmox` (local Linux host; state-only scaffold). See the examples below the table.
 
 ```bash
 echo hello > /tmp/devenv-demo.txt
@@ -115,7 +115,7 @@ Common errors:
 
 | Input | Result |
 |---|---|
-| `--orchestrator proxmox` | `error [dependency_fault]: orchestrator 'proxmox' is not yet supported via dispatch; available: docker, kubernetes, libvirt, local_fs, parallels, qemu_bsd, tart`, exit `8` |
+| `--orchestrator cvm` | `error [dependency_fault]: orchestrator 'cvm' is not yet supported via dispatch; available: docker, kubernetes, libvirt, local_fs, parallels, proxmox, qemu_bsd, tart`, exit `8` |
 | `--orchestrator parallels` on Linux | `error [unsupported_platform]: orchestrator 'parallels' runs on darwin only; this machine is linux`, exit `6` (also for `--dry-run`) |
 | non-file artifact (`oci://...`) without `--digest` | usage error, exit `2` |
 | `--target nope` | `unknown_target` is only raised by `targets show`; `deploy` records whatever id you pass for `local_fs` |

@@ -143,16 +143,16 @@ PARITY_CASES: tuple[ParityCase, ...] = (
          "--dry-run"],
     ),
     ParityCase(
-        "deploy.proxmox_not_dispatchable",
+        "deploy.cvm_not_dispatchable",
         "deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "proxmox",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "cvm",
          "dry_run": True},
         "devenv_deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "proxmox",
+        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "cvm",
          "dry_run": True},
         ["deploy", "--target", "linux.amd64.docker", "--artifact", _OCI_ART["uri"],
          "--kind", "oci_image", "--name", _OCI_ART["name"], "--version", _OCI_ART["version"],
-         "--digest", _OCI_ART["digest"], "--orchestrator", "proxmox", "--dry-run"],
+         "--digest", _OCI_ART["digest"], "--orchestrator", "cvm", "--dry-run"],
     ),
 )
 
@@ -235,6 +235,23 @@ def test_tart_dry_run_same_shape_across_surfaces() -> None:
         else:
             assert env["exit_code"] == 6 and env["error"]["code"] == "unsupported_platform"
     assert not (ROOT / "target" / "devenv" / "tart" / "darwin.dev").exists()
+
+
+def test_proxmox_dry_run_same_shape_across_surfaces() -> None:
+    art, cfg = _vm_art("linux-base"), {"cores": 2, "memory_mb": 2048}
+    core_args = {"target_id": "linux.dev", "artifact": art, "orchestrator": "proxmox", "config": cfg, "dry_run": True}
+    core = run_core("deploy", core_args)
+    mcp = run_mcp("devenv_deploy", core_args)
+    _rc, cli = run_cli(["deploy", "--target", "linux.dev", "--artifact", art["uri"], "--kind", "vm_image",
+                        "--name", art["name"], "--version", art["version"], "--digest", art["digest"],
+                        "--orchestrator", "proxmox", "--config-json", json.dumps(cfg), "--dry-run"])
+    for env in (core, mcp, cli):
+        validate_envelope(env)
+        if sys.platform.startswith("linux"):
+            assert env["ok"] and any("scaffold" in w for w in env["warnings"])
+        else:
+            assert env["exit_code"] == 6 and env["error"]["code"] == "unsupported_platform"
+    assert not (ROOT / "target" / "devenv" / "proxmox" / "linux.dev").exists()
 
 
 def test_platform_hook_is_not_reachable_from_mcp() -> None:

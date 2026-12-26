@@ -69,7 +69,7 @@ Deeper sequence diagrams: [`architecture/sequences.md`](architecture/sequences.m
 |---|---|
 | `dispatch` command table: `hosts.*`, `targets.*`, `orchestrators.list`, `guests.list`, `doctor`, `deploy`, `manage.*`, `provision.host`, `pipeline.run|status`, `registry.publish|pull` (16 commands) | **Built** |
 | CLI, MCP stdio server (16 tools), HTTP API, TUI, web UI | **Built** |
-| `deploy` / `manage` through `local_fs`, `docker` (local daemon), `libvirt` (local host), `kubernetes` (local `kubectl`), `parallels` (local macOS host), `qemu_bsd` (local host), and `tart` (local macOS host) | **Built** — other orchestrators raise `dependency_fault` via dispatch; a local OS the driver does not support raises `unsupported_platform` |
+| `deploy` / `manage` through `local_fs`, `docker` (local daemon), `libvirt` (local host), `kubernetes` (local `kubectl`), `parallels` (local macOS host), `qemu_bsd` (local host), `tart` (local macOS host), and `proxmox` (local Linux host; state-only scaffold) | **Built** — other orchestrators raise `dependency_fault` via dispatch; a local OS the driver does not support raises `unsupported_platform` |
 | 10 orchestrator drivers, 7 guest drivers | **Built as modules**; maturity per driver (stable/beta/scaffold) |
 | Capacity catalog + `place()` | **Built** at library level; not a dispatch command |
 | Pipeline runner (`pipeline run|status`, verify-gated stages) | **Built** — see [user/pipelines](user/pipelines.md); [ADR 0001](../spec/01-software-dev-environment/adr/0001-iacforge-boundary.md) |
@@ -90,7 +90,7 @@ Drivers are registered one line each in `orchestrators/registry.py` and `guests/
 
 | Orchestrator | Maturity | Facade over |
 |---|---|---|
-| `local_fs` | stable | Jailed file copy (dispatch-reachable, along with `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, and `tart`) |
+| `local_fs` | stable | Jailed file copy (dispatch-reachable, along with `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, and `proxmox`) |
 | `docker` | beta | `docker` CLI (dispatchable; local daemon only) |
 | `kubernetes` | beta | `kubectl` (kubeconfig via `DEVENV_KUBECONFIG`; dispatchable through the local `kubectl`) |
 | `libvirt` | beta | `lin-devvm` / `win-devvm` (dispatchable; local host only) |
@@ -99,7 +99,7 @@ Drivers are registered one line each in `orchestrators/registry.py` and `guests/
 | `tart` | beta | `tart` CLI (dispatchable; local macOS host only) |
 | `cvm` | beta | `cvm` CLI |
 | `iacforge` | beta | `iacforge` CLI |
-| `proxmox` | scaffold | State-only; no live `pvesh` |
+| `proxmox` | scaffold | State-only; no live `pvesh` (dispatchable; local Linux host only) |
 
 | Guest driver | Maturity |
 |---|---|

@@ -29,10 +29,10 @@ __all__ = ["Command", "dispatch", "COMMANDS"]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SECRET_FLAGS = ("token", "password", "signing_identity")
 _DEFAULT_ORCH = "local_fs"
-_DISPATCH_ORCHS = frozenset({"local_fs", "docker", "libvirt", "kubernetes", "parallels", "qemu_bsd", "tart"})
+_DISPATCH_ORCHS = frozenset({"local_fs", "docker", "libvirt", "kubernetes", "parallels", "qemu_bsd", "tart", "proxmox"})
 # host_id names the machine running the tool; the kubernetes cluster is config.context
-_LOCAL_ONLY_ORCHS = frozenset({"docker", "libvirt", "kubernetes", "parallels", "qemu_bsd", "tart"})
-_STATEFUL_ORCHS = frozenset({"libvirt", "kubernetes", "parallels", "qemu_bsd", "tart"})
+_LOCAL_ONLY_ORCHS = frozenset({"docker", "libvirt", "kubernetes", "parallels", "qemu_bsd", "tart", "proxmox"})
+_STATEFUL_ORCHS = frozenset({"libvirt", "kubernetes", "parallels", "qemu_bsd", "tart", "proxmox"})
 # VmFacadeDriver subclasses share one constructor: (runner, tool_root=...)
 _VM_FACADE_ORCHS = frozenset({"libvirt", "parallels", "qemu_bsd"})
 _LOCAL_HOST_IDS = frozenset({"local", "localhost"})
