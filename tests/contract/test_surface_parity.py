@@ -142,18 +142,6 @@ PARITY_CASES: tuple[ParityCase, ...] = (
          "--digest", _OCI_ART["digest"], "--orchestrator", "docker", "--host", "linux-farm-01",
          "--dry-run"],
     ),
-    ParityCase(
-        "deploy.cvm_not_dispatchable",
-        "deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "cvm",
-         "dry_run": True},
-        "devenv_deploy",
-        {"target_id": "linux.amd64.docker", "artifact": _OCI_ART, "orchestrator": "cvm",
-         "dry_run": True},
-        ["deploy", "--target", "linux.amd64.docker", "--artifact", _OCI_ART["uri"],
-         "--kind", "oci_image", "--name", _OCI_ART["name"], "--version", _OCI_ART["version"],
-         "--digest", _OCI_ART["digest"], "--orchestrator", "cvm", "--dry-run"],
-    ),
 )
 
 

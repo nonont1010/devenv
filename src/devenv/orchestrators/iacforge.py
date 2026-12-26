@@ -12,7 +12,7 @@ Layout under ``<workdir>/iacforge/<target_id>/``::
     state.json   marker + digests
     events.log   append-only log returned by ``logs``
 
-Config keys: ``stack``, ``provider``, ``engine``, ``yes``.
+Config keys: ``stack``, ``engine``, ``yes``. The provider is set in the stack file.
 
 Binary: ``DEVENV_IACFORGE_ROOT`` if set, else ``iacforge`` on PATH.
 """
@@ -40,7 +40,7 @@ _SUBDIR = "iacforge"
 _MARKER = "state.json"
 _ENV_ROOT = "DEVENV_IACFORGE_ROOT"
 _TARGET_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-_ALLOWED_CONFIG = frozenset({"stack", "provider", "engine", "yes"})
+_ALLOWED_CONFIG = frozenset({"stack", "engine", "yes"})
 _ARTIFACT_KINDS = frozenset({"file", "task"})
 
 
@@ -74,11 +74,12 @@ def _validate(config: dict[str, Any], artifact: ArtifactRef, workdir: Path, *, d
     if not isinstance(yes, bool):
         raise ConfigError("iacforge: yes must be a boolean")
     stack = _stack_path(config, workdir)
+    if stack.name.startswith("-"):
+        raise ConfigError(f"iacforge: stack file name must not start with '-': {stack.name!r}")
     if not dry_run and not stack.is_file():
         raise ConfigError(f"iacforge: stack file not found: {stack}")
     return {
         "stack": str(stack),
-        "provider": _optional_str(config, "provider"),
         "engine": _optional_str(config, "engine"),
         "yes": yes,
     }
@@ -89,9 +90,8 @@ def _apply_argv(binary: str, cfg: dict[str, Any]) -> list[str]:
     args = [binary, "apply"]
     if cfg["yes"]:
         args.append("--yes")
-    for flag, key in (("--provider", "provider"), ("--engine", "engine")):
-        if cfg.get(key):
-            args += [flag, cfg[key]]
+    if cfg.get("engine"):
+        args += ["--engine", cfg["engine"]]
     args.append(stack.name)
     return args
 
@@ -101,6 +101,8 @@ def _destroy_argv(binary: str, cfg: dict[str, Any]) -> list[str]:
     args = [binary, "destroy"]
     if cfg["yes"]:
         args.append("--yes")
+    if cfg.get("engine"):  # state is per engine: destroy must use the one that applied
+        args += ["--engine", cfg["engine"]]
     args.append(stack.name)
     return args
 
@@ -193,6 +195,10 @@ class IacforgeDriver:
             return DeployResult(handle, endpoints, (f"dry-run: would run (cwd={stack.parent}): {plan}",))
         if up_to_date:
             return DeployResult(handle, endpoints, ())
+        if prior and (prior.get("stack"), prior.get("engine")) != (cfg["stack"], cfg["engine"]):
+            raise ConfigError(
+                "iacforge: stack path or engine changed; destroy the existing deployment first "
+                f"(applied: {prior.get('stack')})")
 
         argv = _apply_argv(self._binary(), cfg)
         r = self._iacforge(argv, 3600, cwd=stack.parent)
@@ -232,7 +238,7 @@ class IacforgeDriver:
             if stack := st.get("stack"):
                 bin_path = self._binary()
                 stack_p = Path(stack)
-                r = self._iacforge([bin_path, "outputs", stack_p.name], 120, cwd=stack_p.parent)
+                r = self._iacforge([bin_path, "outputs", *(["--engine", st["engine"]] if st.get("engine") else []), stack_p.name], 120, cwd=stack_p.parent)
                 if r.exit_code == 0:
                     return r.stdout + r.stderr
         except (MissingToolError, DriverUnavailableError):
@@ -261,8 +267,7 @@ class IacforgeDriver:
                 argv = _destroy_argv(self._binary(), st)
                 stack = Path(st["stack"])
                 r = self._iacforge(argv, 600, cwd=stack.parent)
-                text = (r.stderr + r.stdout).lower()
-                if r.exit_code != 0 and not force and "not found" not in text and "no such" not in text:
+                if r.exit_code != 0 and not force:  # never guess "already gone": infra may remain
                     raise OrchestratorError(f"iacforge destroy failed: {r.stderr.strip()}")
         except (DriverUnavailableError, MissingToolError):
             if not force:
@@ -291,7 +296,7 @@ def _build_examples() -> list[DeployRequest]:
     cfg = {"stack": str(stack_file)}
     return [
         DeployRequest("ex-dry", "localhost", art, cfg, wd, dry_run=True),
-        DeployRequest("ex-run", "localhost", art, {**cfg, "provider": "local"}, wd),
+        DeployRequest("ex-run", "localhost", art, {**cfg, "engine": "opentofu"}, wd),
     ]
 
 

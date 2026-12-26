@@ -33,7 +33,7 @@
 | 6 | `unsupported_platform` | `provision.host supports linux only` | Host is not Linux |
 | 6 | `unsupported_platform` | `orchestrator 'parallels' runs on darwin only; this machine is linux` | Run it on a machine whose OS the driver supports (`orchestrators list --json` shows `platforms`) |
 | 7 | `missing_tool` | driver reports a required executable absent | Install it or set the relevant `DEVENV_*_ROOT` |
-| 8 | `dependency_fault` | `orchestrator 'cvm' is not yet supported via dispatch; available: docker, kubernetes, libvirt, local_fs, parallels, proxmox, qemu_bsd, tart` | Known limitation — see [ch. 4](04-deploy-and-manage.md#what-works-today) |
+| 8 | `dependency_fault` | `cvm run failed: …`, `iacforge apply failed: …` | The underlying tool failed; fix what its message reports |
 | 8 | `dependency_fault` | `SSH unreachable: <target>` | Network, alias, or `reach.ssh` problem (retryable) |
 | 9 | `timeout` | substrate call exceeded its limit | Retry; check host load |
 | 10 | `authz` | `literal token values are not accepted; use token_env …` | Pass an env var *name* |
@@ -97,8 +97,8 @@ No. `devenv` is a placement and uniform-surface layer. It can call `iacforge` th
 **Can I run `devenv build`, `devenv test`, or a pipeline?**
 `devenv pipeline run|status` is available (verify-gated stages — [pipelines](../user/pipelines.md)). Local FS `registry publish|pull` is built ([registry](../user/registry.md)); remote Nexus/OCI and standalone `build`/`test` are still planned.
 
-**Why can I only deploy through `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, and `proxmox`?**
-`dispatch` currently wires `deploy`/`manage` to those eight drivers (`docker` only against the local daemon, `libvirt` only on the local host, `kubernetes` through the local `kubectl`, `parallels` only on the local macOS host, `qemu_bsd` only on the local host, `tart` only on the local macOS host, `proxmox` only on a local Linux host, where it records state and creates no VM). The other two drivers implement the contract and are tested with fakes, but are not routed yet.
+**Why does `deploy` refuse a remote `--host`?**
+Every orchestrator except `local_fs` drives the machine `devenv` runs on, so `host_id` must be `local`. Remote host execution is not built. `proxmox` records state and creates no VM.
 
 **What do stable / beta / scaffold mean?**
 Driver maturity as reported by `devenv orchestrators list --json`. Stable and beta both mean "passes the offline contract suite"; scaffold means state-only or partial. None are proven against a live lab by CI. See [EVIDENCE](../EVIDENCE.md#maturity-labels).

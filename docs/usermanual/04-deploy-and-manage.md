@@ -12,6 +12,7 @@
 - [Deploy a VM with parallels or qemu_bsd](#deploy-a-vm-with-parallels-or-qemu_bsd)
 - [Deploy a VM with tart](#deploy-a-vm-with-tart)
 - [Record a VM with the proxmox scaffold](#record-a-vm-with-the-proxmox-scaffold)
+- [Run a cvm task or an iacforge stack](#run-a-cvm-task-or-an-iacforge-stack)
 - [Handles](#handles)
 - [Status and destroy](#status-and-destroy)
 - [Artifacts](#artifacts)
@@ -23,14 +24,13 @@
 
 | Command | Status |
 |---|---|
-| `devenv deploy` | **Built** — `local_fs`, `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`), `parallels` (local macOS host only), `qemu_bsd` (local host only), `tart` (local macOS host only), `proxmox` (local Linux host; state-only scaffold) |
-| `devenv manage status` | **Built** — `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, `proxmox` |
-| `devenv manage destroy` | **Built** — `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, `proxmox`, idempotent |
-| `deploy --orchestrator cvm\|iacforge` | **Not dispatchable yet** → `dependency_fault`, exit `8` |
+| `devenv deploy` | **Built** — all ten orchestrators (all but `local_fs` drive the local host only; `proxmox` is a state-only scaffold) |
+| `devenv manage status` | **Built** — all orchestrators |
+| `devenv manage destroy` | **Built** — all orchestrators, idempotent |
 | a local-only orchestrator on an OS its driver does not support (e.g. `parallels` on Linux) | `unsupported_platform`, exit `6`, dry-run included |
 | `manage logs`, `manage exec` | **Not in CLI** (drivers implement them; dispatch does not expose them) |
 
-`docker` is dispatchable (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`; the cluster is chosen by `config.context`), `parallels` (local macOS host only), `qemu_bsd` (local host only), `tart` (local macOS host only), and `proxmox` (local Linux host; state-only scaffold). The other two orchestrator drivers (`cvm`, `iacforge`) exist as modules with contract tests, but `dispatch` does not route `deploy`/`manage` to them yet.
+All ten orchestrators are routed. All but `local_fs` drive the local host only, each on the OSes its driver supports; `proxmox` records state and creates no VM.
 
 ## Deploy
 
@@ -65,11 +65,11 @@ $D --json deploy --target local.fs --artifact /tmp/devenv-demo.txt --workdir "$W
 | `--target ID` (required) | Target id recorded in the handle (for `local_fs` any safe id works; use real ids from `targets list`) |
 | `--artifact URI_OR_PATH` (required) | Local path or `file://` URI for files |
 | `--kind` (default `file`), `--name`, `--version` (default `0`), `--digest` | Artifact metadata; `sha256` digest is computed for local files |
-| `--orchestrator` (default `local_fs`) | `local_fs`, `docker`, `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, or `proxmox`; others return `dependency_fault` |
-| `--config-json JSON` | JSON object of driver settings for `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, or `proxmox` (MCP: `config`); see [Deploy a VM with libvirt](#deploy-a-vm-with-libvirt), [Deploy to Kubernetes](#deploy-to-kubernetes), [Deploy a VM with parallels or qemu_bsd](#deploy-a-vm-with-parallels-or-qemu_bsd), [Deploy a VM with tart](#deploy-a-vm-with-tart), and [Record a VM with the proxmox scaffold](#record-a-vm-with-the-proxmox-scaffold) |
+| `--orchestrator` (default `local_fs`) | Any of the ten; an unknown name returns `unknown_orchestrator` |
+| `--config-json JSON` | JSON object of driver settings for `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, `proxmox`, `cvm`, or `iacforge` (MCP: `config`); see [Deploy a VM with libvirt](#deploy-a-vm-with-libvirt), [Deploy to Kubernetes](#deploy-to-kubernetes), [Deploy a VM with parallels or qemu_bsd](#deploy-a-vm-with-parallels-or-qemu_bsd), [Deploy a VM with tart](#deploy-a-vm-with-tart), [Record a VM with the proxmox scaffold](#record-a-vm-with-the-proxmox-scaffold), and [Run a cvm task or an iacforge stack](#run-a-cvm-task-or-an-iacforge-stack) |
 | `--host ID` | Recorded in the handle (default `local`) |
 | `--dest REL_PATH` | Destination under the payload directory (path-confined) |
-| `--workdir DIR` | Where state lives; default is a fresh temp dir for `local_fs` and `docker`, and the stable `<repo>/target/devenv` for `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, and `proxmox` |
+| `--workdir DIR` | Where state lives; default is a fresh temp dir for `local_fs` and `docker`, and the stable `<repo>/target/devenv` for every other orchestrator |
 | `--dry-run` | Plan only |
 
 Keep `--workdir` stable if you want to find the deployment later; the default temp dir is unique per call.
@@ -161,6 +161,18 @@ $D deploy --target linux.dev --orchestrator proxmox --kind vm_image --artifact h
 - `manage status` reports `unknown` and not healthy while a record exists, and `stopped` after `manage destroy`.
 - State lives in `<workdir>/proxmox/<target_id>/`; the default workdir is `<repo>/target/devenv`.
 
+## Run a cvm task or an iacforge stack
+
+Both are passthroughs to a CLI on the local host. The binary comes from `DEVENV_CVM_ROOT` / `DEVENV_IACFORGE_ROOT`, else `PATH`.
+
+```bash
+$D deploy --target agent.task --orchestrator cvm --kind task --artifact task://smoke --name "run the tests" --version 1 --digest sha256:<64 hex> --config-json '{"backend": "docker", "budget": "1.00"}' --dry-run
+$D deploy --target infra.dev --orchestrator iacforge --artifact ./stack.yaml --config-json '{"stack": "/abs/path/stack.yaml"}' --dry-run
+```
+
+- **cvm** runs `cvm [OPTIONS] -- <task>` and waits for it to finish (up to 30 minutes). An agent task costs money, and `dir` copies that directory (relative to where `devenv` runs) into the sandbox. `manage status` reports `running` while the record exists; `manage destroy` removes only devenv's record, so a workspace kept with `keep` stays.
+- **iacforge** runs `apply` in the stack file's directory, and `destroy` with the same engine. Use an absolute `stack` path; a relative one resolves under the state directory. The provider is set in the stack file. Changing the stack path or engine is refused until you destroy the old deployment. A failed `destroy` keeps the record unless `--force`.
+
 ## Handles
 
 A **handle** is the 5-field record that identifies a deployment: `orchestrator`, `target_id`, `host_id`, `id`, `created_at`. `manage` needs it back. Pass it as one JSON object:
@@ -187,7 +199,7 @@ $D manage status  --handle-json "$H"   # phase=stopped healthy=False
 $D manage destroy --handle-json "$H" --force
 ```
 
-For `libvirt`, `kubernetes`, `parallels`, `qemu_bsd`, `tart`, and `proxmox` deployments, pass `--workdir DIR` to `manage status` and `manage destroy` with the same value used at deploy time.
+For every orchestrator except `local_fs` and `docker`, pass `--workdir DIR` to `manage status` and `manage destroy` with the same value used at deploy time.
 
 `destroy` refuses forged handles and directories without the driver's state marker (path confinement; see `tests/security/test_path_confine.py`).
 
@@ -211,7 +223,8 @@ $D --json guests list | jq -r '.data.guests[] | [.name,.maturity] | @tsv'
 | `parallels` | beta | `win-devvm` with `HYPERVISOR=parallels` (dispatchable; local macOS host only) |
 | `qemu_bsd` | beta | `win-devvm` with `GUEST=freebsd` (dispatchable; local host only) |
 | `tart` | beta | `tart` CLI (dispatchable; local macOS host only) |
-| `cvm`, `iacforge` | beta | `cvm`, `iacforge` |
+| `cvm` | beta | `cvm` CLI (dispatchable; local Linux or macOS host) |
+| `iacforge` | beta | `iacforge` CLI (dispatchable; local host only) |
 | `proxmox` | scaffold | state-only (dispatchable; local Linux host only) |
 
 | Guest | Maturity |

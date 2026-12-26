@@ -29,10 +29,11 @@ __all__ = ["Command", "dispatch", "COMMANDS"]
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SECRET_FLAGS = ("token", "password", "signing_identity")
 _DEFAULT_ORCH = "local_fs"
-_DISPATCH_ORCHS = frozenset({"local_fs", "docker", "libvirt", "kubernetes", "parallels", "qemu_bsd", "tart", "proxmox"})
-# host_id names the machine running the tool; the kubernetes cluster is config.context
-_LOCAL_ONLY_ORCHS = frozenset({"docker", "libvirt", "kubernetes", "parallels", "qemu_bsd", "tart", "proxmox"})
-_STATEFUL_ORCHS = frozenset({"libvirt", "kubernetes", "parallels", "qemu_bsd", "tart", "proxmox"})
+# every registered orchestrator is dispatchable; all but local_fs drive the local host only
+# (host_id names the machine running the tool; the kubernetes cluster is config.context)
+_LOCAL_ONLY_ORCHS = frozenset(
+    {"docker", "libvirt", "kubernetes", "parallels", "qemu_bsd", "tart", "proxmox", "cvm", "iacforge"})
+_STATEFUL_ORCHS = _LOCAL_ONLY_ORCHS - {"docker"}
 # VmFacadeDriver subclasses share one constructor: (runner, tool_root=...)
 _VM_FACADE_ORCHS = frozenset({"libvirt", "parallels", "qemu_bsd"})
 _LOCAL_HOST_IDS = frozenset({"local", "localhost"})
@@ -230,13 +231,7 @@ def _local_platform(c: _Ctx) -> str:
 def _driver(c: _Ctx, name: str, host_id: str):
     from ..orchestrators.registry import ORCHESTRATOR_MODULES, get_driver
 
-    if name not in _DISPATCH_ORCHS:
-        if name in ORCHESTRATOR_MODULES:
-            raise DevenvError(
-                "dependency_fault",
-                f"orchestrator {name!r} is not yet supported via dispatch; "
-                f"available: {', '.join(sorted(_DISPATCH_ORCHS))}",
-            )
+    if name not in ORCHESTRATOR_MODULES:
         raise DevenvError("unknown_orchestrator", f"unknown orchestrator: {name!r}")
     driver = get_driver(name)
     if name in _LOCAL_ONLY_ORCHS:
@@ -269,6 +264,16 @@ def _driver(c: _Ctx, name: str, host_id: str):
             from ..orchestrators.tart import TartDriver
 
             return TartDriver(runner=runner)
+        if name == "cvm":
+            from ..orchestrators.cvm import CvmDriver
+
+            return CvmDriver(runner=runner)
+        if name == "iacforge":
+            from ..orchestrators.iacforge import IacforgeDriver
+
+            return IacforgeDriver(runner=runner)
+        if name == "proxmox":
+            return type(driver)(runner=runner)
     return driver
 
 

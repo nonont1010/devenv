@@ -30,7 +30,7 @@ Concretely, today it gives you:
 | Inventory | `devenv hosts list` / `probe` / `doctor` over a merged config (committed baseline + gitignored local overlay) |
 | Targets | 14 seed targets in `config/devenv.yaml`, each pointing at an orchestrator and guest driver |
 | Drivers | 10 orchestrator drivers and 7 guest-OS drivers (several are beta or scaffold — see [maturity](#maturity-at-a-glance)) |
-| Deploy / manage | `deploy`, `manage status`, `manage destroy` through the `local_fs`, `docker` (local daemon), `libvirt` (local host), `kubernetes` (local `kubectl`), `parallels` (local macOS host), `qemu_bsd` (local host), `tart` (local macOS host), and `proxmox` (local Linux host; state-only scaffold) orchestrators |
+| Deploy / manage | `deploy`, `manage status`, `manage destroy` through all ten orchestrators (all but `local_fs` drive the local host only; `proxmox` is a state-only scaffold) |
 | Provisioning | `provision host` installs or plans a language toolchain stack on a Linux host |
 | Capacity | Capacity classes, task profiles, cloud-SKU guidance, and a smallest-fit `place()` scheduler (library level) |
 | Secrets | Secrets referenced **by environment-variable name only**; literals are rejected |
@@ -62,10 +62,10 @@ Be direct about scope — this prevents the most common misreading.
 |---|---|---|
 | Config merge, secret rejection, host/target registry | **Built** | Unit-tested |
 | `hosts list/probe/doctor`, `doctor`, `targets list/show`, `orchestrators list`, `guests list` | **Built** | `probe`/`doctor` check `PATH` on the **invoking machine only** — no remote probing |
-| `deploy`, `manage status`, `manage destroy` | **Built, `local_fs`, `docker` (local daemon only), `libvirt` (local host only), `kubernetes` (local `kubectl`), `parallels` (local macOS host only), `qemu_bsd` (local host only), `tart` (local macOS host only), and `proxmox` (local Linux host; state-only scaffold)** | Other orchestrators return `dependency_fault` through dispatch today |
+| `deploy`, `manage status`, `manage destroy` | **Built** for all ten orchestrators (all but `local_fs` drive the local host only; `proxmox` is a state-only scaffold) | Local host only; remote execution is not built |
 | `provision host` | **Built (Linux only)** | apt / pacman / dnf; dry-run supported; live SSH path is covered by fakes, not a CI lab |
 | Orchestrators: `local_fs` | **Stable** | |
-| Orchestrators: `docker`, `kubernetes`, `libvirt`, `parallels`, `qemu_bsd`, `tart`, `cvm`, `iacforge` | **Beta** | Driver + contract tests with injectable runner; `docker`, `kubernetes`, `libvirt`, `parallels`, `qemu_bsd`, and `tart` are reachable via `deploy`; `cvm` and `iacforge` are not yet |
+| Orchestrators: `docker`, `kubernetes`, `libvirt`, `parallels`, `qemu_bsd`, `tart`, `cvm`, `iacforge` | **Beta** | Driver + contract tests with injectable runner; all are reachable via `deploy` |
 | Orchestrator: `proxmox` | **Scaffold** | State-only; no live `pvesh` calls. Reachable via `deploy` on a local Linux host; `manage status` reports `unknown` |
 | Guests: `linux_libvirt`, `windows_libvirt`, `windows_parallels` | **Stable** | Contract-tested |
 | Guests: `freebsd_qemu`, `macos_tart` | **Beta** | |

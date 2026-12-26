@@ -86,9 +86,8 @@ def _validate(config: dict[str, Any], artifact: ArtifactRef, *, dry_run: bool) -
 
 
 def _argv(binary: str, cfg: dict[str, Any]) -> list[str]:
-    args = [binary, "run"]
-    if cfg["task"]:
-        args.append(cfg["task"])
+    # one-shot form ``cvm [OPTIONS] -- TASK``; ``cvm run`` means "run inside a named VM"
+    args = [binary]
     for flag, key in (("--backend", "backend"), ("--agent", "agent"), ("--budget", "budget"), ("--os", "os")):
         if cfg.get(key):
             args += [flag, cfg[key]]
@@ -96,6 +95,8 @@ def _argv(binary: str, cfg: dict[str, Any]) -> list[str]:
         args += ["--dir", cfg["dir"]]
     if cfg.get("keep"):
         args.append("--keep")
+    if cfg["task"]:
+        args += ["--", cfg["task"]]  # "--": a task is never read as an option or subcommand
     return args
 
 
@@ -216,20 +217,13 @@ class CvmDriver:
         if root is None:
             return ""
         log = root / "events.log"
-        if log.is_file():
-            lines = log.read_text().splitlines()
-            if since:
-                lines = [ln for ln in lines if ln.split(" ", 1)[0] >= since]
-            picked = lines[-tail:] if tail > 0 else []
-            return "\n".join(picked) + "\n" if picked else ""
-        try:
-            bin_path = self._binary()
-            r = self._cvm([bin_path, "logs", "--verbose"], 60)
-            if r.exit_code == 0:
-                return r.stdout + r.stderr
-        except (MissingToolError, DriverUnavailableError):
-            pass
-        return ""
+        if not log.is_file():
+            return ""  # no CLI fallback: ``cvm logs`` would start an agent with the task "logs"
+        lines = log.read_text().splitlines()
+        if since:
+            lines = [ln for ln in lines if ln.split(" ", 1)[0] >= since]
+        picked = lines[-tail:] if tail > 0 else []
+        return "\n".join(picked) + "\n" if picked else ""
 
     def exec(self, handle: DeploymentHandle, argv: list[str], *, timeout_s: int = 120) -> ExecResult:
         if not argv or not all(isinstance(a, str) for a in argv) or argv[0].startswith("-"):
