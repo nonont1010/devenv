@@ -34,7 +34,7 @@ curl -s -H "Authorization: Bearer $DEVENV_LAB_TOKEN" \
   http://LAB_HOST:8790/lab/catalog
 ```
 
-**A LAN token is full trust.** `cvm` and `iacforge` deploy/destroy are refused to network callers unless the server sets `DEVENV_LAB_ALLOW_SPEND=1`, and the OS keychain is never read for them. This guards against accidental spend; it is not a sandbox, because `build` (`command`) and `pipeline.run` still execute commands for anyone holding the token.
+**Network callers are read-only by default** (hosts, targets, orchestrators, guests, doctor, deployment and pipeline status, catalog). Everything else, and the `?root=` / `?local=` overrides, returns `authz` unless the server sets `DEVENV_LAB_ALLOW_WRITE=1`. `cvm` and `iacforge` deploy/destroy also need `DEVENV_LAB_ALLOW_SPEND=1`. The OS keychain is never read for network callers. With writes allowed, the token is full trust: `build` and `pipeline.run` execute commands.
 
 **Threat model:** loopback may stay token-optional. Binding off-loopback **requires** `DEVENV_LAB_TOKEN` and `Authorization: Bearer …`. Do not document or operate an unauthenticated non-loopback bind.
 
@@ -68,7 +68,7 @@ Same `mcpServers` stdio block as Cursor (command `uv`, args pointing at this rep
 
 ### Antigravity / AGY
 
-Configure MCP stdio the same way when supported. For LAN discovery + full tools:
+Configure MCP stdio the same way when supported. For LAN discovery + dispatch:
 
 ```bash
 # Catalog
@@ -93,7 +93,7 @@ Prefer stdio MCP on the lab machine. Use catalog HTTP for discovery across hosts
 | Milestone | Status | Notes |
 |---|---|---|
 | **C** — lab catalog | **Built** | HTTP `:8790` + `devenv_lab_catalog*` tools |
-| **B** — `devenv.mcp.lan` | **Built** | `devenv-lan` on `:8791`; same Bearer / bind rules; full tools via `POST /api/command` |
+| **B** — `devenv.mcp.lan` | **Built** | `devenv-lan` on `:8791`; same Bearer / bind rules; tools via `POST /api/command`, read-only for network callers by default |
 
 ```bash
 uv run devenv-lan                  # 127.0.0.1:8791; token optional on loopback

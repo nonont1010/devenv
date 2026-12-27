@@ -172,7 +172,7 @@ $D deploy --target infra.dev --orchestrator iacforge --artifact ./stack.yaml --c
 
 - **cvm** runs `cvm [OPTIONS] -- <task>` and waits for it to finish (up to 30 minutes). An agent task costs money, and `dir` copies that directory (relative to where `devenv` runs) into the sandbox. `manage status` reports `stopped` and healthy: the task has completed. `manage destroy` removes only devenv's record, so a workspace kept with `keep` stays.
 - **iacforge** runs `apply` in the stack file's directory, and `destroy` with the same engine. Use an absolute `stack` path; a relative one resolves under the state directory. The provider is set in the stack file. Changing the stack path or engine is refused until you destroy the old deployment. A failed `destroy` keeps the record unless `--force`. `manage status` reports `unknown`: live resources are not checked.
-- Over `devenv-lan` with auth on, `cvm` and `iacforge` deploy and destroy return `authz` unless the server sets `DEVENV_LAB_ALLOW_SPEND=1` (dry runs are allowed).
+- Over `devenv-lan` with auth on, deploy and destroy return `authz` unless the server sets `DEVENV_LAB_ALLOW_WRITE=1`; `cvm` and `iacforge` also need `DEVENV_LAB_ALLOW_SPEND=1` (their dry runs need only the first).
 
 ## Handles
 

@@ -77,6 +77,7 @@ def test_publish_reads_keychain_locally_but_never_for_network_callers(tmp_path, 
     monkeypatch.setattr(keychain.sys, "platform", "linux")
     r = store()
     assert _publish(tmp_path, remote=False, runner=r)["ok"]
+    monkeypatch.setenv("DEVENV_LAB_ALLOW_WRITE", "1")
     r2 = store()
     assert _publish(tmp_path, remote=True, runner=r2)["error"]["code"] == "authz"
     assert r2.calls == []
@@ -94,6 +95,7 @@ def _deploy(tmp_path, orch: str, *, remote: bool, dry_run: bool = False) -> dict
 @pytest.mark.parametrize("orch", ["cvm", "iacforge"])
 def test_network_callers_need_the_opt_in(tmp_path, monkeypatch, orch) -> None:
     monkeypatch.delenv("DEVENV_LAB_ALLOW_SPEND", raising=False)
+    monkeypatch.setenv("DEVENV_LAB_ALLOW_WRITE", "1")
     assert _deploy(tmp_path, orch, remote=True)["error"]["code"] == "authz"
     assert _deploy(tmp_path, orch, remote=True, dry_run=True)["ok"]
     handle = _deploy(tmp_path, orch, remote=False)["data"]["handle"]

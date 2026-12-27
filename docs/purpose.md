@@ -76,7 +76,7 @@ Be direct about scope — this prevents the most common misreading.
 | Pipeline runner (`pipeline run|status`) | **Built** | Verify-gated stages; see [pipelines](user/pipelines.md) |
 | Artifact registry (`registry publish|pull`) | **Built (local FS + OCI)** | Local under `target/devenv/registry/`; OCI via `--backend oci`; [user/registry](user/registry.md); [ADR 0002](../spec/01-software-dev-environment/adr/0002-artifact-registry-backend.md) |
 | Lab discovery catalog (option C) | **Built** | `devenv-lab-catalog` / `devenv_lab_catalog*`; loopback optional auth; LAN requires `DEVENV_LAB_TOKEN`; [user/lab-discovery](user/lab-discovery.md); [ADR 0003](../spec/01-software-dev-environment/adr/0003-lab-discovery-mcp.md) |
-| Full LAN MCP (option B) | **Built** | `devenv-lan` (`:8791`); Bearer `DEVENV_LAB_TOKEN`; full `COMMANDS` |
+| Full LAN MCP (option B) | **Built** | `devenv-lan` (`:8791`); Bearer `DEVENV_LAB_TOKEN`; all `COMMANDS`, read-only for network callers unless opted in |
 | Streamable MCP (`/mcp`) | **Built** | JSON-RPC + optional SSE on `devenv-lan` |
 | Remote OCI registry backend | **Built** | `--backend oci --base-url …`; token required |
 | `build`, `test` as standalone commands | **Built** | `devenv build` / `devenv test` → verify.sh gate |

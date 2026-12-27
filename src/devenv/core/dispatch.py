@@ -42,6 +42,13 @@ _PLATFORM_FAMILIES = ("linux", "darwin", "freebsd", "openbsd")
 # these spend money (agent runs) or change infrastructure: network callers need an explicit opt-in
 _REMOTE_GATED_ORCHS = frozenset({"cvm", "iacforge"})
 _REMOTE_OPT_IN_ENV = "DEVENV_LAB_ALLOW_SPEND"
+# network callers are read-only unless the server opts in (default deny: new commands are not listed)
+_REMOTE_WRITE_ENV = "DEVENV_LAB_ALLOW_WRITE"
+_REMOTE_READ_ONLY = frozenset({
+    "hosts.list", "hosts.probe", "hosts.doctor", "targets.list", "targets.show", "orchestrators.list",
+    "guests.list", "doctor", "manage.status", "pipeline.status", "trust.doctor",
+    "lab.catalog", "lab.catalog_get",
+})
 
 
 @dataclass(frozen=True)
@@ -127,6 +134,18 @@ def _gate_remote(c: _Ctx, orch: str) -> None:
             f"orchestrator {orch!r} is local-only; set {_REMOTE_OPT_IN_ENV}=1 on the server to allow network callers",
             path="orchestrator",
         )
+
+
+def _gate_read_only(c: _Ctx, name: str) -> None:
+    if not c.remote or os.environ.get(_REMOTE_WRITE_ENV) == "1":
+        return
+    hint = f"set {_REMOTE_WRITE_ENV}=1 on the server to allow it"
+    if name not in _REMOTE_READ_ONLY:
+        raise DevenvError("authz", f"network callers are read-only: {name} is refused; {hint}", path="name")
+    if name == "pipeline.status":  # these choose which file is read
+        pipeline = str(c.args.get("name", ""))
+        if c.args.get("workdir") is not None or "/" in pipeline or "\\" in pipeline or pipeline == "..":
+            raise DevenvError("authz", f"network callers cannot choose paths; {hint}", path="workdir")
 
 
 # ---------------------------------------------------------------- handlers
@@ -808,6 +827,7 @@ def dispatch(
         if entry is None:
             raise _bad(f"unknown command: {name!r}; known: {', '.join(sorted(COMMANDS))}", "name")
         _reject_literal_secrets(args)
+        _gate_read_only(ctx, name)
         env = entry[1](ctx)
     except BaseException as exc:  # noqa: BLE001 - dispatch must never raise to surfaces
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):

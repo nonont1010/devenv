@@ -1,6 +1,6 @@
 ---
 status: READY — keychain secret_refs, LAN spend gate and accurate status are done
-next: decide whether devenv-lan should be read-only by default
+next: nothing pending; devenv-lan is read-only by default
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
@@ -12,7 +12,7 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 
 ## 1. Goal (user words)
 
-"go with your recommendations: OS keychain, local-only opt-in, accurate status, skip mDNS"
+"yes, make devenv-lan read-only by default"
 
 ## 2. Done
 
@@ -20,9 +20,12 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 - `cvm` / `iacforge` deploy/destroy refused over authenticated `devenv-lan` without `DEVENV_LAB_ALLOW_SPEND=1`.
 - `status` says `running` only when the backend confirms it (contract updated).
 
+- Authenticated `devenv-lan` callers are read-only unless `DEVENV_LAB_ALLOW_WRITE=1`.
+
 ## 3. Dead ends / limits
 
-- The LAN gate is not a boundary: `build` with `command`, `pipeline.run`, `registry pull` with `dest`, and caller-chosen `token_env` + `base_url` give a token holder command execution, file writes and env-var disclosure.
+- With `DEVENV_LAB_ALLOW_WRITE=1` a LAN token is full trust (commands, file writes, env-var disclosure).
+- `devenv-serve` (loopback API) has no auth; `--host` can still expose it.
 - Verify-host details are kept out of this public repo.
 - Repo-wide `ruff` has many pre-existing findings; compare changed files only.
 - Keychain, VM, tart, cvm, iacforge and kubernetes checks are fake-runner tested only.
@@ -33,7 +36,6 @@ None.
 
 ## 5. Open questions
 
-- Should authenticated LAN callers be limited to read-only commands unless the server opts in?
 - `spec/.../contracts/orchestrator.md` says `qemu_bsd` wraps `win-devvm/bsd-vm.sh`; the driver calls `provision.sh` / `vm.sh`. Unverified.
 - Config hosts use `os_family: macos`; drivers use `darwin`. Matters once remote hosts are wired.
 - Older commits (including `d8899fc`, mislabelled, with `graphify-out/`) stay unless a history rewrite is approved.

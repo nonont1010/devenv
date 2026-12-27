@@ -1,6 +1,6 @@
 ---
-status: READY — keychain secret_refs, LAN spend gate and accurate status are done
-next: decide whether devenv-lan should be read-only by default
+status: READY — devenv-lan read-only by default
+next: nothing pending; devenv-lan is read-only by default
 depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mgtls]
 ---
 
@@ -13,6 +13,8 @@ depends: [cvm, iacforge, lin-devvm, win-devvm, gha-vm-runners, build-tooling, mg
 ## Latest
 
 OS keychain fallback for `secret_refs`, opt-in for network `cvm`/`iacforge` deploys, and `status` reporting only what the backend confirms (see CHANGELOG).
+
+Network callers of `devenv-lan` are now read-only unless the server opts in.
 
 ## Next
 

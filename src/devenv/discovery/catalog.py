@@ -17,7 +17,7 @@ API_VERSION = "devenv.lab_catalog/v1"
 _NOTES = [
     "No secrets in catalog payloads — env names and URLs only (ADR 0003).",
     "Loopback may stay token-optional; LAN bind requires DEVENV_LAB_TOKEN.",
-    "Full authenticated LAN MCP/HTTP (option B): devenv-lan on :8791; streamable /mcp.",
+    "Authenticated LAN MCP/HTTP (option B): devenv-lan on :8791; streamable /mcp; read-only unless opted in.",
 ]
 
 

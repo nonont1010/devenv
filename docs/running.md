@@ -198,7 +198,8 @@ Names are declared in `config/devenv.yaml`; values live only in your shell or `.
 | `DEVENV_KUBECONFIG` | `kubernetes` driver (path handed to `kubectl` as `KUBECONFIG`) |
 | `DEVENV_SIGNING_IDENTITY` | Optional signing identity |
 | `DEVENV_CVM_ROOT`, `DEVENV_IACFORGE_ROOT` | `cvm` / `iacforge` drivers |
-| `DEVENV_LAB_ALLOW_SPEND` | `1` lets authenticated `devenv-lan` callers run `cvm` / `iacforge` deploy and destroy (refused by default) |
+| `DEVENV_LAB_ALLOW_WRITE` | `1` lets authenticated `devenv-lan` callers do more than read (list, show, doctor, status) |
+| `DEVENV_LAB_ALLOW_SPEND` | `1` additionally lets them run `cvm` / `iacforge` deploy and destroy |
 | `DEVENV_LIN_DEVVM_ROOT`, `DEVENV_WIN_DEVVM_ROOT` | `libvirt`, `parallels`, `qemu_bsd` drivers and BSD/Windows guests |
 | `DEVENV_GHA_VM_RUNNERS_ROOT`, `DEVENV_BUILD_TOOLING_ROOT` | Reserved tooling roots (declared in config; unused so far) |
 | `DEVENV_MGTLS_ROOT` | `mgtls` binary or checkout for `trust doctor|sign|verify` |

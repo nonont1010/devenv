@@ -104,3 +104,5 @@ This document. Maturity tables in `docs/purpose.md`, `docs/HANDOFF.md`, and the 
 3. Facade over substrate tools — do not reimplement `cvm` / `*-devvm` / `mgtls` PKI.
 4. Smallest-fit capacity scheduling.
 5. Skipped ≠ passed (`pytest -rs`; verify one-line gate).
+
+**Update 2026-12-26:** authenticated `devenv-lan` callers are read-only unless the server sets `DEVENV_LAB_ALLOW_WRITE=1`.

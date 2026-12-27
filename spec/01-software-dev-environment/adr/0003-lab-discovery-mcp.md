@@ -48,3 +48,5 @@ Option **C** (chosen): ship a thin **lab catalog / discovery** surface first. Re
 - No secrets in git or catalog payloads (env **names** and URLs only).
 - Loopback may stay token-optional for local DX; LAN bind requires token.
 - Catalog never embeds kubeconfigs, PEM, or registry token values.
+
+**Update 2026-12-26:** authenticated `devenv-lan` callers are read-only unless the server sets `DEVENV_LAB_ALLOW_WRITE=1`.

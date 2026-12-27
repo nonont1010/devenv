@@ -17,9 +17,11 @@ refused at process start (exit 10).
 
 Network callers
 ---------------
-When auth is required, callers are treated as remote: ``cvm`` and ``iacforge`` deploy/destroy are
-refused unless the server sets ``DEVENV_LAB_ALLOW_SPEND=1``, and the OS keychain is never read.
-This is not a sandbox: ``build`` and ``pipeline.run`` still execute commands for any token holder.
+When auth is required, callers are treated as remote and are **read-only** (list, show, doctor,
+status): other commands, and the ``?root=`` / ``?local=`` query overrides, are refused unless the
+server sets ``DEVENV_LAB_ALLOW_WRITE=1``. ``cvm`` and ``iacforge`` deploy/destroy additionally need
+``DEVENV_LAB_ALLOW_SPEND=1``, and the OS keychain is never read. With writes allowed the token is
+full trust (``build`` and ``pipeline.run`` execute commands).
 
 Origin
 ------
@@ -44,6 +46,7 @@ from ..core.errors import DevenvError
 from .http_api import resolve_tool
 from .lab_auth import (
     LOOPBACK_HOSTS,
+    auth_error_body,
     auth_required,
     check_bearer,
     is_loopback_host,
@@ -153,6 +156,13 @@ def create_app(
         err = check_bearer(request.headers)
         if err is not None:
             return JSONResponse(err, status_code=401)
+        overrides = {"root", "local"} & set(request.query_params)
+        if overrides and os.environ.get("DEVENV_LAB_ALLOW_WRITE") != "1":
+            return JSONResponse(
+                auth_error_body("network callers cannot override root/local; "
+                                "set DEVENV_LAB_ALLOW_WRITE=1 on the server to allow it"),
+                status_code=403,
+            )
         return None
 
     def _paths(request: Request) -> tuple[Path | None, Path | None]:

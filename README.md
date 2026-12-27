@@ -36,7 +36,7 @@ Bind real machines in gitignored `config/devenv.local.yaml` to the committed `ho
 | **MCP** | `devenv_*` tools | Same verbs as CLI |
 | **TUI** | `devenv-tui` | Textual; smoke-tested |
 | **HTTP + Web** | `devenv-serve` | `127.0.0.1:8787`; API + `web/dist` |
-| **LAN MCP/HTTP** | `devenv-lan` | `:8791`; Bearer off-loopback; full tools ([lab discovery](docs/user/lab-discovery.md)) |
+| **LAN MCP/HTTP** | `devenv-lan` | `:8791`; Bearer off-loopback; read-only there unless opted in ([lab discovery](docs/user/lab-discovery.md)) |
 
 ## Documentation
 

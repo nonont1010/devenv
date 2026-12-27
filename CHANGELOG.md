@@ -27,7 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `manage status` reports `running` only when the backend confirms it: `tart`, `libvirt`, `parallels`, `qemu_bsd` and `kubernetes` query it (`unknown` if they cannot), a finished `cvm` task is `stopped` and healthy, and `iacforge` is `unknown`.
-- Authenticated `devenv-lan` callers can no longer run `cvm` or `iacforge` deploy/destroy unless the server sets `DEVENV_LAB_ALLOW_SPEND=1`.
+- **Breaking:** authenticated `devenv-lan` callers are read-only (list, show, doctor, status) unless the server sets `DEVENV_LAB_ALLOW_WRITE=1`; `?root=` / `?local=` need it too.
+- With writes allowed, `cvm` and `iacforge` deploy/destroy still need `DEVENV_LAB_ALLOW_SPEND=1`.
 
 ### Fixed
 
